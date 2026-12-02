@@ -27,6 +27,8 @@ namespace rmx
 		bool initialize(const VideoConfig& videoconfig);
 		void setInitialized(const VideoConfig& videoconfig, SDL_Window* window);
 
+		void shutdown();
+
 		void reshape(int width, int height);
 
 		void beginRendering();
@@ -49,7 +51,8 @@ namespace rmx
 		void getScreenBitmap(Bitmap& bitmap);
 
 		uint64 getNativeWindowHandle() const;
-		SDL_Window* getMainWindow() const { return mMainWindow; }
+		SDL_Window* getMainWindow() const		{ return mMainWindow; }
+		SDL_GLContext getOpenGLContext() const	{ return mOpenGLContext; }
 
 	private:
 		bool setVideoMode(const VideoConfig& videoConfig);
@@ -58,7 +61,9 @@ namespace rmx
 		bool mInitialized = false;
 		VideoConfig mVideoConfig;
 		bool mReshaped = false;
+
 		SDL_Window* mMainWindow = nullptr;
+		SDL_GLContext mOpenGLContext = nullptr;
 	};
 
 }

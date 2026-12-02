@@ -182,7 +182,17 @@ void Shader::unbind()
 	unbindShader();
 }
 
-bool Shader::load(const String& filename, const String& techname, const String& additionalDefines)
+bool Shader::load(std::string_view filename, const String& techname, const String& additionalDefines)
+{
+	ShaderEffect effect;
+	if (!effect.load(filename))
+		return false;
+
+	effect.getShader(*this, techname, additionalDefines);
+	return true;
+}
+
+bool Shader::load(std::wstring_view filename, const String& techname, const String& additionalDefines)
 {
 	ShaderEffect effect;
 	if (!effect.load(filename))
@@ -282,17 +292,32 @@ ShaderEffect::~ShaderEffect()
 {
 }
 
-bool ShaderEffect::load(const String& filename)
+bool ShaderEffect::load(std::string_view filename)
 {
 	mIncludeDir.clear();
 	String filecontents;
-	if (!filecontents.loadFile(*filename))
+	if (!filecontents.loadFile(filename))
+		return false;
+
+	loadFromString(filecontents);
+
+	mIncludeDir = WString(filename);
+	const int k = mIncludeDir.findChars(L"\\/", mIncludeDir.length()-1, -1);
+	mIncludeDir.remove(k+1, -1);
+	return true;
+}
+
+bool ShaderEffect::load(std::wstring_view filename)
+{
+	mIncludeDir.clear();
+	String filecontents;
+	if (!filecontents.loadFile(filename))
 		return false;
 
 	loadFromString(filecontents);
 
 	mIncludeDir = filename;
-	const int k = mIncludeDir.findChars("\\/", mIncludeDir.length()-1, -1);
+	const int k = mIncludeDir.findChars(L"\\/", mIncludeDir.length()-1, -1);
 	mIncludeDir.remove(k+1, -1);
 	return true;
 }
@@ -585,10 +610,9 @@ void ShaderEffect::preprocessSource(String& source, Shader::ShaderType shaderTyp
 			incname.makeSubString(line, a+1, b-a-1);
 			if (incname.empty())
 				continue;
-			incname.insert(mIncludeDir, 0);
 
 			String content;
-			if (content.loadFile(*incname) && content.nonEmpty())
+			if (content.loadFile(mIncludeDir + WString(incname)) && content.nonEmpty())
 			{
 				if (content[content.length()-1] != '\n')
 					content << '\n';

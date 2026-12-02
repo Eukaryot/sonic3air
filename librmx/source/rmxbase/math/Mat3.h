@@ -41,6 +41,14 @@ public:
 	static constexpr int ROWS = 3;
 
 public:
+	static Mat3 fromRotation2D(TYPE degrees)							{ Mat3<TYPE> result(Uninitialized); result.setRotation2D(degrees);			 return result; }
+	static Mat3 fromRotation3D(TYPE degrees, const Vec3<TYPE>& axis)	{ Mat3<TYPE> result(Uninitialized); result.setRotation3D(degrees, axis);	 return result; }
+	static Mat3 fromRotation3D(TYPE degrees, int axis)					{ Mat3<TYPE> result(Uninitialized); result.setRotation3D(degrees, axis);	 return result; }
+
+	static Mat3 fromEulerAngles(const Vec3<TYPE>& angles)				{ Mat3<TYPE> result(Uninitialized); result.setEulerAngles(angles);			 return result; }
+	static Mat3 fromEulerAngles(TYPE yaw, TYPE pitch, TYPE roll)		{ Mat3<TYPE> result(Uninitialized); result.setEulerAngles(yaw, pitch, roll); return result; }
+
+public:
 	Mat3()							{ setIdentity(); }
 	explicit Mat3(Initialization)	{}
 	explicit Mat3(TYPE value)		{ FOR_ALL(data[i] = value); }
@@ -184,62 +192,65 @@ public:
 		}
 	}
 
-	void setRotation2D(TYPE angle)
+	void setRotation2D(TYPE degrees)
 	{
-		// TODO: This needs review / testing
+		// Rotate counter-clockwise around z-axis
 		setIdentity();
-		angle = deg2rad(angle);
-		const TYPE _cos = cos(angle);
-		const TYPE _sin = sin(angle);
-		data[0] = _cos;	data[1] = -_sin;
-		data[3] = _sin;	data[3+1] = _cos;
+		const float radians = deg2rad(degrees);
+		const TYPE _cos = std::cos(radians);
+		const TYPE _sin = std::sin(radians);
+		set(0, 0, _cos);
+		set(1, 0, -_sin);
+		set(0, 1, +_sin);
+		set(1, 1, _cos);
 	}
 
-	void setRotation3D(TYPE angle, const Vec3<TYPE>& axis_)
+	void setRotation3D(TYPE degrees, const Vec3<TYPE>& axis_)
 	{
-		// TODO: This needs review / testing
-		angle = deg2rad(angle);
-		const TYPE _cos = cos(angle);
-		const TYPE _sin = sin(angle);
-		Vec3<TYPE> axis = axis_.normalized();
-		data[0] = axis.data[0] * axis.data[0] * (1.0f - _cos) + _cos;
-		data[1] = axis.data[0] * axis.data[1] * (1.0f - _cos) - axis.data[2] * _sin;
-		data[2] = axis.data[0] * axis.data[2] * (1.0f - _cos) + axis.data[1] * _sin;
-		data[3] = axis.data[0] * axis.data[1] * (1.0f - _cos) + axis.data[2] * _sin;
-		data[4] = axis.data[1] * axis.data[1] * (1.0f - _cos) + _cos;
-		data[5] = axis.data[1] * axis.data[2] * (1.0f - _cos) - axis.data[0] * _sin;
-		data[6] = axis.data[0] * axis.data[2] * (1.0f - _cos) - axis.data[1] * _sin;
-		data[7] = axis.data[1] * axis.data[2] * (1.0f - _cos) + axis.data[0] * _sin;
-		data[8] = axis.data[2] * axis.data[2] * (1.0f - _cos) + _cos;
+		// Rotate counter-clockwise (if looking from "above" the axis, i.e. into the negative axis direction)
+		setIdentity();
+		const float radians = deg2rad(degrees);
+		const TYPE _cos = std::cos(radians);
+		const TYPE _sin = std::sin(radians);
+		const Vec3<TYPE> axis = axis_.normalized();
+		set(0, 0, axis.data[0] * axis.data[0] * (1.0f - _cos) + _cos);
+		set(1, 0, axis.data[0] * axis.data[1] * (1.0f - _cos) - axis.data[2] * _sin);
+		set(2, 0, axis.data[0] * axis.data[2] * (1.0f - _cos) + axis.data[1] * _sin);
+		set(0, 1, axis.data[0] * axis.data[1] * (1.0f - _cos) + axis.data[2] * _sin);
+		set(1, 1, axis.data[1] * axis.data[1] * (1.0f - _cos) + _cos);
+		set(2, 1, axis.data[1] * axis.data[2] * (1.0f - _cos) - axis.data[0] * _sin);
+		set(0, 2, axis.data[0] * axis.data[2] * (1.0f - _cos) - axis.data[1] * _sin);
+		set(1, 2, axis.data[1] * axis.data[2] * (1.0f - _cos) + axis.data[0] * _sin);
+		set(2, 2, axis.data[2] * axis.data[2] * (1.0f - _cos) + _cos);
 	}
 
-	void setRotation3D(TYPE angle, int axis)
+	void setRotation3D(TYPE degrees, int axis)
 	{
-		// TODO: This needs review / testing
+		// Rotate counter-clockwise (if looking from "above" the axis, i.e. into the negative axis direction)
 		setIdentity();
-		angle = deg2rad(angle);
-		const TYPE _cos = cos(angle);
-		const TYPE _sin = sin(angle);
+		const float radians = deg2rad(degrees);
+		const TYPE _cos = std::cos(radians);
+		const TYPE _sin = std::sin(radians);
 		if (axis == 0)
 		{
-			data[3+1]   = _cos;
-			data[3+2]   = -_sin;
-			data[3*2+1] = +_sin;
-			data[3*2+2] = _cos;
+			set(1, 1, _cos);
+			set(2, 1, -_sin);
+			set(1, 2, +_sin);
+			set(2, 2, _cos);
 		}
 		else if (axis == 1)
 		{
-			data[0]     = _cos;
-			data[2]     = +_sin;
-			data[3*2]   = -_sin;
-			data[3*2+2] = _cos;
+			set(0, 0, _cos);
+			set(0, 2, -_sin);
+			set(2, 0, +_sin);
+			set(2, 2, _cos);
 		}
 		else
 		{
-			data[0]   = _cos;
-			data[1]   = -_sin;
-			data[3]   = +_sin;
-			data[3+1] = _cos;
+			set(0, 0, _cos);
+			set(1, 0, -_sin);
+			set(0, 1, +_sin);
+			set(1, 1, _cos);
 		}
 	}
 
@@ -351,6 +362,9 @@ public:
 	{
 		setEulerAngles(angles[0], angles[1], angles[2]);
 	}
+
+	bool operator==(const Mat3& other) const  { FOR_ALL( if (data[i] != other.data[i]) return false; ); return true;  }
+	bool operator!=(const Mat3& other) const  { FOR_ALL( if (data[i] != other.data[i]) return true; );  return false; }
 
 	Mat3& operator=(const Mat3& source)
 	{

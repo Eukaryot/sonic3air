@@ -38,8 +38,7 @@ namespace rmx
 
 	VideoManager::~VideoManager()
 	{
-		// TODO: Do this right here?
-		SDL_DestroyWindow(mMainWindow);
+		shutdown();
 	}
 
 	bool VideoManager::setVideoMode(const VideoConfig& videoConfig)
@@ -90,12 +89,18 @@ namespace rmx
 
 		// Success so far?
 		if (nullptr == mMainWindow)
+		{
+			RMX_ERROR("SDL_CreateWindow failed with error: " << SDL_GetError(), );
 			return false;
+		}
 
 	#ifdef RMX_WITH_OPENGL_SUPPORT
 		if (videoConfig.mRenderer == VideoConfig::Renderer::OPENGL)
 		{
-			SDL_GL_CreateContext(mMainWindow);
+			mOpenGLContext = SDL_GL_CreateContext(mMainWindow);
+			RMX_CHECK(nullptr != mOpenGLContext, "SDL_GL_CreateContext failed with error: " << SDL_GetError(), return false);
+
+			SDL_GL_MakeCurrent(mMainWindow, mOpenGLContext);
 			SDL_GL_SetSwapInterval(videoConfig.mVSync ? 1 : 0);
 		}
 	#endif
@@ -210,6 +215,23 @@ namespace rmx
 		mVideoConfig = videoconfig;
 		mMainWindow = window;
 		mInitialized = true;
+	}
+
+	void VideoManager::shutdown()
+	{
+		if (nullptr != mOpenGLContext)
+		{
+			SDL_GL_DeleteContext(mOpenGLContext);
+			mOpenGLContext = nullptr;
+		}
+
+		if (nullptr != mMainWindow)
+		{
+			SDL_DestroyWindow(mMainWindow);
+			mMainWindow = nullptr;
+		}
+
+		SDL_GL_MakeCurrent(nullptr, nullptr);
 	}
 
 	void VideoManager::reshape(int width, int height)

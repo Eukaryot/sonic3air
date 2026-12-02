@@ -31,8 +31,11 @@ float deg2rad(float degrees);
 #include "rmxbase/math/Plane.h"
 
 
-inline float rad2deg(float radians)  { return radians * (180.0f / PI_FLOAT); }
-inline float deg2rad(float degrees)  { return degrees * (PI_FLOAT / 180.0f); }
+inline float rad2deg(float radians)		{ return radians * (180.0f / PI_FLOAT); }
+inline double rad2deg(double radians)	{ return radians * (180.0 / PI_DOUBLE); }
+
+inline float deg2rad(float degrees)		{ return degrees * (PI_FLOAT / 180.0f); }
+inline double deg2rad(double degrees)	{ return degrees * (PI_DOUBLE / 180.0); }
 
 
 namespace math

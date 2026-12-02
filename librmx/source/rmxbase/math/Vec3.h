@@ -234,8 +234,8 @@ public:
 		return result;
 	}
 
-	bool operator==(const Vec3& vec) const	{ FORi( if (data[i] != vec.data[i]) return false; ); return true;  }
-	bool operator!=(const Vec3& vec) const	{ FORi( if (data[i] != vec.data[i]) return true; );  return false; }
+	bool operator==(const Vec3& other) const  { FORi( if (data[i] != other.data[i]) return false; ); return true;  }
+	bool operator!=(const Vec3& other) const  { FORi( if (data[i] != other.data[i]) return true; );  return false; }
 
 	Vec3& operator=(const Vec3& source)		{ set(source); return *this; }
 

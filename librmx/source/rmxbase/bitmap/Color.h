@@ -86,6 +86,9 @@ public:
 	const Color& operator*=(const Color& other);
 	const Color& operator*=(float factor);
 
+	const float* operator*() const	{ return data; }
+	float* operator*()				{ return data; }
+
 private:
 	inline explicit Color(uint32 colorRGBA) : Vec4f(true)  { setRGBA32(colorRGBA); }
 };

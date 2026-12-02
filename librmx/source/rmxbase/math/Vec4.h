@@ -8,6 +8,7 @@
 
 #pragma once
 
+template<typename TYPE> class Vec2;
 template<typename TYPE> class Vec3;
 
 
@@ -37,6 +38,7 @@ public:
 	explicit Vec4(const TYPE* vec)	{ FORi(data[i] = vec[i]); }
 
 	Vec4(const Vec4& source) : x(source.x), y(source.y), z(source.z), w(source.w) {}
+	Vec4(const Vec2<TYPE>& source, TYPE z_, TYPE w_) : x(source.x), y(source.y), z(z_), w(w_) {}
 	Vec4(const Vec3<TYPE>& source, TYPE w_) : x(source.x), y(source.y), z(source.z), w(w_) {}
 	Vec4(TYPE x_, TYPE y_, TYPE z_, TYPE w_) : x(x_), y(y_), z(z_), w(w_) {}
 
@@ -224,8 +226,8 @@ public:
 		return result;
 	}
 
-	bool operator==(const Vec4& vec) const	{ FORi( if (data[i] != vec.data[i]) return false; ); return true;  }
-	bool operator!=(const Vec4& vec) const	{ FORi( if (data[i] != vec.data[i]) return true; );  return false; }
+	bool operator==(const Vec4& other) const  { FORi( if (data[i] != other.data[i]) return false; ); return true;  }
+	bool operator!=(const Vec4& other) const  { FORi( if (data[i] != other.data[i]) return true; );  return false; }
 
 	Vec4& operator=(const Vec4& source)		{ set(source); return *this; }
 

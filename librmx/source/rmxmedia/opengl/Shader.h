@@ -96,7 +96,8 @@ public:
 	void bind();
 	void unbind();
 
-	bool load(const String& filename, const String& techname = String(), const String& additionalDefines = String());
+	bool load(std::string_view filename, const String& techname = String(), const String& additionalDefines = String());
+	bool load(std::wstring_view filename, const String& techname = String(), const String& additionalDefines = String());
 	bool load(const std::vector<uint8>& content, const String& techname = String(), const String& additionalDefines = String());
 
 private:
@@ -123,7 +124,8 @@ public:
 	ShaderEffect();
 	~ShaderEffect();
 
-	bool load(const String& filename);
+	bool load(std::string_view filename);
+	bool load(std::wstring_view filename);
 	bool load(const std::vector<uint8>& content);
 	bool loadFromString(const String& content);
 	bool getShader(Shader& shader, int index = 0, const String& additionalDefines = String());
@@ -158,7 +160,7 @@ private:
 private:
 	std::vector<PartStruct> mParts;
 	std::vector<TechniqueStruct> mTechniques;
-	String mIncludeDir;
+	WString mIncludeDir;
 };
 
 #endif

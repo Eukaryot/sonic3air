@@ -8,6 +8,8 @@
 
 #pragma once
 
+template<typename TYPE> class Vec3;
+
 
 // Shortcut for a for-loop over all components
 #define FORi(_statement_) \
@@ -34,6 +36,7 @@ public:
 	explicit Vec2(const TYPE* vec)	{ FORi(data[i] = vec[i]); }
 
 	Vec2(const Vec2& source) : x(source.x), y(source.y) {}
+	explicit Vec2(const Vec3<TYPE>& source) : x(source.x), y(source.y) {}
 	Vec2(TYPE x_, TYPE y_) : x(x_), y(y_) {}
 
 	template<typename T> explicit Vec2(const Vec2<T>& source)
@@ -141,13 +144,18 @@ public:
 		return sum;
 	}
 
-	void rotate(TYPE angle)
+	void rotate(TYPE degrees)
 	{
 		// 2D rotation
-		angle = deg2rad(angle);
-		float _cos = cosf(angle);
-		float _sin = sinf(angle);
+		const TYPE radians = deg2rad(degrees);
+		const TYPE _cos = std::cos(radians);
+		const TYPE _sin = std::sin(radians);
 		set(_cos * x - _sin * y, _sin * x + _cos * y);
+	}
+
+	TYPE getRotationAngle() const
+	{
+		return rad2deg(std::atan2(y, x));
 	}
 
 	static Vec2 interpolate(const Vec2& source1, const Vec2& source2, TYPE factor)
@@ -157,8 +165,8 @@ public:
 		return result;
 	}
 
-	bool operator==(const Vec2& vec) const	{ FORi( if (data[i] != vec.data[i]) return false; ); return true;  }
-	bool operator!=(const Vec2& vec) const	{ FORi( if (data[i] != vec.data[i]) return true; );  return false; }
+	bool operator==(const Vec2& other) const  { FORi( if (data[i] != other.data[i]) return false; ); return true;  }
+	bool operator!=(const Vec2& other) const  { FORi( if (data[i] != other.data[i]) return true; );  return false; }
 
 	Vec2& operator=(const Vec2& source)		{ set(source); return *this; }
 
