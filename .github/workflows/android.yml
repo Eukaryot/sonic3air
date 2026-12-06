@@ -1,0 +1,37 @@
+name: Build Sonic 3 AIR Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout v26.08.15.0-test
+        uses: actions/checkout@v4
+        with:
+          ref: v26.08.15.0-test
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Install NDK and CMake
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;25.2.9519653" "cmake;3.22.1"
+
+      - name: Build Debug APK
+        working-directory: Oxygen/sonic3air/build/_android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonic3air-v26.08.15.0-android
+          path: Oxygen/sonic3air/build/_android/app/build/outputs/apk/debug/*.apk
+          
