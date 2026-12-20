@@ -120,6 +120,7 @@ SOURCES	+=	\
 			Oxygen/lemonscript/source/lemon/compiler/TokenHelper \
 			Oxygen/lemonscript/source/lemon/compiler/TypeCasting \
 			Oxygen/lemonscript/source/lemon/compiler/backend/FunctionCompiler \
+			Oxygen/lemonscript/source/lemon/compiler/backend/OpcodeOptimization \
 			Oxygen/lemonscript/source/lemon/compiler/frontend/CompilerFrontend \
 			Oxygen/lemonscript/source/lemon/compiler/frontend/TokenProcessing \
 			Oxygen/lemonscript/source/lemon/compiler/parser/Parser \
@@ -128,14 +129,17 @@ SOURCES	+=	\
 			Oxygen/lemonscript/source/lemon/program/ConstantArray \
 			Oxygen/lemonscript/source/lemon/program/DataType \
 			Oxygen/lemonscript/source/lemon/program/Define \
-			Oxygen/lemonscript/source/lemon/program/Function \
-			Oxygen/lemonscript/source/lemon/program/FunctionWrapper \
 			Oxygen/lemonscript/source/lemon/program/GlobalsLookup \
 			Oxygen/lemonscript/source/lemon/program/Module \
 			Oxygen/lemonscript/source/lemon/program/ModuleSerializer \
 			Oxygen/lemonscript/source/lemon/program/Opcode \
 			Oxygen/lemonscript/source/lemon/program/Program \
+			Oxygen/lemonscript/source/lemon/program/SourceFileInfo \
 			Oxygen/lemonscript/source/lemon/program/StringRef \
+			Oxygen/lemonscript/source/lemon/program/function/Function \
+			Oxygen/lemonscript/source/lemon/program/function/FunctionWrapper \
+			Oxygen/lemonscript/source/lemon/program/function/NativeFunction \
+			Oxygen/lemonscript/source/lemon/program/function/ScriptFunction \
 			Oxygen/lemonscript/source/lemon/runtime/BuiltInFunctions \
 			Oxygen/lemonscript/source/lemon/runtime/ControlFlow \
 			Oxygen/lemonscript/source/lemon/runtime/OpcodeProcessor \
@@ -149,6 +153,7 @@ SOURCES	+=	\
 			Oxygen/lemonscript/source/lemon/translator/NativizerInternal \
 			Oxygen/lemonscript/source/lemon/translator/SourceCodeWriter \
 			Oxygen/lemonscript/source/lemon/translator/Translator \
+			Oxygen/lemonscript/source/lemon/utility/DataTypeHelper \
 			Oxygen/lemonscript/source/lemon/utility/FlyweightString \
 			Oxygen/lemonscript/source/lemon/utility/PragmaSplitter \
 			Oxygen/lemonscript/source/lemon/utility/StringFormatter \
@@ -187,8 +192,6 @@ SOURCES	+=	\
 			Oxygen/oxygenengine/source/oxygen/application/overlays/SaveStateMenu \
 			Oxygen/oxygenengine/source/oxygen/application/overlays/TouchControlsOverlay \
 			Oxygen/oxygenengine/source/oxygen/application/video/VideoOut \
-			Oxygen/oxygenengine/source/oxygen/devmode/ImGuiHelpers \
-			Oxygen/oxygenengine/source/oxygen/devmode/ImGuiIntegration \
 			Oxygen/oxygenengine/source/oxygen/download/Downloader \
 			Oxygen/oxygenengine/source/oxygen/download/DownloadManager \
 			Oxygen/oxygenengine/source/oxygen/drawing/DrawCollection \
@@ -200,7 +203,7 @@ SOURCES	+=	\
 			Oxygen/oxygenengine/source/oxygen/drawing/opengl/OpenGLDrawerTexture \
 			Oxygen/oxygenengine/source/oxygen/drawing/opengl/OpenGLSpriteTextureManager \
 			Oxygen/oxygenengine/source/oxygen/drawing/opengl/OpenGLTexture \
-			Oxygen/oxygenengine/source/oxygen/drawing/opengl/Upscaler \
+			Oxygen/oxygenengine/source/oxygen/drawing/opengl/OpenGLUpscaler \
 			Oxygen/oxygenengine/source/oxygen/drawing/software/Blitter \
 			Oxygen/oxygenengine/source/oxygen/drawing/software/SoftwareDrawer \
 			Oxygen/oxygenengine/source/oxygen/drawing/software/SoftwareDrawerTexture \
@@ -220,16 +223,44 @@ SOURCES	+=	\
 			Oxygen/oxygenengine/source/oxygen/helper/TextInputHandler \
 			Oxygen/oxygenengine/source/oxygen/helper/Transform2D \
 			Oxygen/oxygenengine/source/oxygen/helper/Utils \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/DevModeMainWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/DevModeWindowBase \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/AudioBrowserWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/CallFramesWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/CustomSidePanelWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/DebugLogWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/FileBrowserWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/GameSimWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/GameVisualizationsWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/MemoryHexViewWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/NetworkingWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/PaletteBrowserWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/PaletteViewWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/PersistentDataWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/RenderedGeometryWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/ScriptBuildWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/SettingsWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/SpriteBrowserWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/VRAMWritesWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/devmode/windows/WatchesWindow \
+			Oxygen/oxygenengine/source/oxygen/menu/imgui/ImGuiExtensions \
+			Oxygen/oxygenengine/source/oxygen/menu/imgui/ImGuiHelpers \
+			Oxygen/oxygenengine/source/oxygen/menu/imgui/ImGuiIntegration \
+			Oxygen/oxygenengine/source/oxygen/menu/imgui/ImGuiManager \
+			Oxygen/oxygenengine/source/oxygen/menu/imgui/ImGuiSoftwareRenderer \
+			Oxygen/oxygenengine/source/oxygen/menu/imgui/implementations/ImGuiFileBrowser \
 			Oxygen/oxygenengine/source/oxygen/network/EngineServerClient \
 			Oxygen/oxygenengine/source/oxygen/network/netplay/ExternalAddressQuery \
 			Oxygen/oxygenengine/source/oxygen/network/netplay/NetplayClient \
 			Oxygen/oxygenengine/source/oxygen/network/netplay/NetplayHost \
 			Oxygen/oxygenengine/source/oxygen/network/netplay/NetplayManager \
-			Oxygen/oxygenengine/source/oxygen/platform/AndroidJavaInterface \
 			Oxygen/oxygenengine/source/oxygen/platform/CrashHandler \
 			Oxygen/oxygenengine/source/oxygen/platform/PlatformFunctions \
+			Oxygen/oxygenengine/source/oxygen/platform/android/AndroidJavaInterface \
+			Oxygen/oxygenengine/source/oxygen/platform/android/AndroidJNIHelper \
 			Oxygen/oxygenengine/source/oxygen/rendering/Geometry \
 			Oxygen/oxygenengine/source/oxygen/rendering/RenderResources \
+			Oxygen/oxygenengine/source/oxygen/rendering/Renderer \
 			Oxygen/oxygenengine/source/oxygen/rendering/opengl/OpenGLRenderer \
 			Oxygen/oxygenengine/source/oxygen/rendering/opengl/OpenGLRenderResources \
 			Oxygen/oxygenengine/source/oxygen/rendering/opengl/shaders/DebugDrawPlaneShader \
@@ -246,15 +277,14 @@ SOURCES	+=	\
 			Oxygen/oxygenengine/source/oxygen/rendering/opengl/shaders/SimpleRectTexturedShader \
 			Oxygen/oxygenengine/source/oxygen/rendering/opengl/shaders/SimpleRectTexturedUVShader \
 			Oxygen/oxygenengine/source/oxygen/rendering/opengl/shaders/SimpleRectVertexColorShader \
-			Oxygen/oxygenengine/source/oxygen/rendering/parts/palette/PaletteManager \
-			Oxygen/oxygenengine/source/oxygen/rendering/parts/palette/Palette \
 			Oxygen/oxygenengine/source/oxygen/rendering/parts/PatternManager \
 			Oxygen/oxygenengine/source/oxygen/rendering/parts/PlaneManager \
 			Oxygen/oxygenengine/source/oxygen/rendering/parts/RenderItem \
 			Oxygen/oxygenengine/source/oxygen/rendering/parts/RenderParts \
 			Oxygen/oxygenengine/source/oxygen/rendering/parts/ScrollOffsetsManager \
 			Oxygen/oxygenengine/source/oxygen/rendering/parts/SpriteManager \
-			Oxygen/oxygenengine/source/oxygen/rendering/Renderer \
+			Oxygen/oxygenengine/source/oxygen/rendering/parts/palette/Palette \
+			Oxygen/oxygenengine/source/oxygen/rendering/parts/palette/PaletteManager \
 			Oxygen/oxygenengine/source/oxygen/rendering/software/SoftwareRenderer \
 			Oxygen/oxygenengine/source/oxygen/rendering/sprite/ComponentSprite \
 			Oxygen/oxygenengine/source/oxygen/rendering/sprite/PaletteSprite \
@@ -282,16 +312,16 @@ SOURCES	+=	\
 			Oxygen/oxygenengine/source/oxygen/simulation/bindings/LemonScriptBindings \
 			Oxygen/oxygenengine/source/oxygen/simulation/bindings/RendererBindings \
 			Oxygen/oxygenengine/source/oxygen/simulation/debug/DebugTracking \
-			Oxygen/oxygenengine/source/oxygen/simulation/sound/blip_buf \
-			Oxygen/oxygenengine/source/oxygen/simulation/sound/sn76489 \
 			Oxygen/oxygenengine/source/oxygen/simulation/sound/SoundDriver \
 			Oxygen/oxygenengine/source/oxygen/simulation/sound/SoundEmulation \
+			Oxygen/oxygenengine/source/oxygen/simulation/sound/blip_buf \
+			Oxygen/oxygenengine/source/oxygen/simulation/sound/sn76489 \
 			Oxygen/oxygenengine/source/oxygen/simulation/sound/ym2612 \
 			Oxygen/oxygenengine/source/oxygen_netcore/pch \
 			Oxygen/oxygenengine/source/oxygen_netcore/network/ConnectionManager \
 			Oxygen/oxygenengine/source/oxygen_netcore/network/NetConnection \
 			Oxygen/oxygenengine/source/oxygen_netcore/network/RequestBase \
-			Oxygen/oxygenengine/source/oxygen_netcore/network/Sockets \
+			Oxygen/oxygenengine/source/oxygen_netcore/network/SocketsSwitch \
 			Oxygen/oxygenengine/source/oxygen_netcore/network/internal/CryptoFunctions \
 			Oxygen/oxygenengine/source/oxygen_netcore/network/internal/ReceivedPacketCache \
 			Oxygen/oxygenengine/source/oxygen_netcore/network/internal/SentPacketCache \
@@ -302,7 +332,6 @@ SOURCES	+=	\
 			Oxygen/sonic3air/source/sonic3air/Game \
 			Oxygen/sonic3air/source/sonic3air/main \
 			Oxygen/sonic3air/source/sonic3air/pch \
-			Oxygen/sonic3air/source/sonic3air/platform/PlatformSpecifics \
 			Oxygen/sonic3air/source/sonic3air/_nativized/NativizedCode \
 			Oxygen/sonic3air/source/sonic3air/audio/AudioOut \
 			Oxygen/sonic3air/source/sonic3air/audio/CustomAudioMixer \
@@ -340,18 +369,19 @@ SOURCES	+=	\
 			Oxygen/sonic3air/source/sonic3air/menu/mods/ModsMenuEntries \
 			Oxygen/sonic3air/source/sonic3air/menu/mods/ModsStartPage \
 			Oxygen/sonic3air/source/sonic3air/menu/options/ControllerSetupMenu \
+			Oxygen/sonic3air/source/sonic3air/menu/options/OptionsConfig \
 			Oxygen/sonic3air/source/sonic3air/menu/options/OptionsEntry \
 			Oxygen/sonic3air/source/sonic3air/menu/options/OptionsMenu \
 			Oxygen/sonic3air/source/sonic3air/menu/options/OptionsMenuEntries \
-			Oxygen/sonic3air/source/sonic3air/menu/options/OptionsConfig \
 			Oxygen/sonic3air/source/sonic3air/menu/overlays/SecretUnlockedWindow \
 			Oxygen/sonic3air/source/sonic3air/menu/overlays/SkippableCutsceneWindow \
+			Oxygen/sonic3air/source/sonic3air/platform/PlatformSpecifics \
 			Oxygen/sonic3air/source/sonic3air/resources/DynamicSprites \
 			Oxygen/sonic3air/source/sonic3air/scriptimpl/ScriptImplementations \
+			librmx/source/rmxbase/rmxbase \
 			librmx/source/rmxbase/_jsoncpp/json_reader \
 			librmx/source/rmxbase/_jsoncpp/json_value \
 			librmx/source/rmxbase/_jsoncpp/json_writer \
-			librmx/source/rmxbase/rmxbase \
 			librmx/source/rmxbase/base/Basics \
 			librmx/source/rmxbase/base/ErrorHandler \
 			librmx/source/rmxbase/bitmap/Bitmap \
@@ -377,8 +407,8 @@ SOURCES	+=	\
 			librmx/source/rmxbase/memory/RC4Encryption \
 			librmx/source/rmxbase/memory/RmxDeflate \
 			librmx/source/rmxbase/memory/String \
-			librmx/source/rmxbase/memory/UnalignedMemory \
 			librmx/source/rmxbase/memory/UTF8Conversion \
+			librmx/source/rmxbase/memory/UnalignedMemory \
 			librmx/source/rmxbase/memory/VectorBinarySerializer \
 			librmx/source/rmxbase/memory/ZlibDeflate \
 			librmx/source/rmxbase/tools/Logging \
@@ -411,7 +441,7 @@ SOURCES	+=	\
 			librmx/source/rmxmedia/opengl/VertexArrayObject \
 			librmx/source/rmxmedia/threads/JobManager \
 			librmx/source/rmxmedia/threads/Thread \
-
+			
 # =============================================================================
 
 PKGSUFFIX ?= $(SUFFIX)
