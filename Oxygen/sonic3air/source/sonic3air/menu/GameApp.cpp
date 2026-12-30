@@ -8,6 +8,7 @@
 
 #include "sonic3air/pch.h"
 #include "sonic3air/menu/GameApp.h"
+#include "oxygen/helper/StageTest.h"
 #include "sonic3air/menu/GameMenuManager.h"
 #include "sonic3air/menu/MenuBackground.h"
 #include "sonic3air/menu/PauseMenu.h"
@@ -74,7 +75,8 @@ void GameApp::initialize()
 	gotoPhase(Configuration::instance().mStartPhase);
 	if (Configuration::instance().mLoadLevel >= 0 && Configuration::instance().mLoadLevel <= 0xffff)
 	{
-		Game::instance().startIntoLevel(Game::Mode::UNDEFINED, 0, Configuration::instance().mLoadLevel, Configuration::instance().mUseCharacters);
+		gotoPhase(3);	// Needed if the level was set in settings.json, which is loaded after the start phase got evaluated
+		Game::instance().startIntoStage((uint16)Configuration::instance().mLoadLevel, (uint8)Configuration::instance().mUseCharacters);
 	}
 
 	if (nullptr == mApplicationContextMenu)
@@ -111,6 +113,18 @@ void GameApp::keyboard(const rmx::KeyboardEvent& ev)
 void GameApp::update(float timeElapsed)
 {
 	GuiBase::update(timeElapsed);
+
+#if defined(PLATFORM_VITA)
+	if (StageTest::instance().isActive())
+	{
+		const int stageCode = StageTest::instance().pollNextStage();
+		if (stageCode >= 0)
+		{
+			gotoPhase(3);
+			Game::instance().startIntoStage((uint16)stageCode, StageTest::instance().getCharacters());
+		}
+	}
+#endif
 
 	// Update disclaimer fade-in / fade-out
 	{

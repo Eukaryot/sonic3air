@@ -8,6 +8,7 @@
 
 #include "oxygen/pch.h"
 #include "oxygen/application/Application.h"
+#include "oxygen/helper/StageTest.h"
 #include "oxygen/application/Configuration.h"
 #include "oxygen/application/GameLoader.h"
 #include "oxygen/application/audio/AudioOutBase.h"
@@ -331,8 +332,7 @@ void Application::keyboard(const rmx::KeyboardEvent& ev)
 							const Configuration::RenderMethod newRenderMethod = (Configuration::instance().mRenderMethod == Configuration::RenderMethod::SOFTWARE) ? Configuration::RenderMethod::OPENGL_SOFT :
 																				(Configuration::instance().mRenderMethod == Configuration::RenderMethod::OPENGL_SOFT) ? Configuration::RenderMethod::OPENGL_FULL : Configuration::RenderMethod::SOFTWARE;
 							setPendingRenderMethod(newRenderMethod);
-							LogDisplay::instance().setLogDisplay((newRenderMethod == Configuration::RenderMethod::SOFTWARE) ? "Switched to pure software renderer" :
-																 (newRenderMethod == Configuration::RenderMethod::OPENGL_SOFT) ? "Switched to opengl-soft renderer" : "Switched to opengl-full renderer");
+							LogDisplay::instance().setLogDisplay(std::string("Switched to ") + Configuration::getRenderMethodName(newRenderMethod) + " renderer");
 						}
 						break;
 					}
@@ -454,7 +454,7 @@ void Application::keyboard(const rmx::KeyboardEvent& ev)
 						{
 							const Configuration::RenderMethod newRenderMethod = (Configuration::instance().mRenderMethod == Configuration::RenderMethod::OPENGL_SOFT) ? Configuration::RenderMethod::OPENGL_FULL : Configuration::RenderMethod::OPENGL_SOFT;
 							setPendingRenderMethod(newRenderMethod);
-							LogDisplay::instance().setLogDisplay((newRenderMethod == Configuration::RenderMethod::OPENGL_SOFT) ? "Switched to opengl-soft renderer" : "Switched to opengl-full renderer");
+							LogDisplay::instance().setLogDisplay(std::string("Switched to ") + Configuration::getRenderMethodName(newRenderMethod) + " renderer");
 						}
 						break;
 					}
@@ -725,7 +725,14 @@ void Application::render()
 
 		const double currentTime = mApplicationTimer.getSecondsSinceStart() * 1000.0;
 		const double tickLengthMilliseconds = 1000.0 / (double)mSimulation->getSimulationFrequency();
-		const bool usingFramecap = (drawer.getType() != Drawer::Type::OPENGL || Configuration::instance().mFrameSync != Configuration::FrameSyncType::VSYNC_ON) && (Configuration::instance().mFrameSync != Configuration::FrameSyncType::FRAME_INTERPOLATION);
+		const bool usingFramecap = (drawer.getType() == Drawer::Type::SOFTWARE || Configuration::instance().mFrameSync != Configuration::FrameSyncType::VSYNC_ON) && (Configuration::instance().mFrameSync != Configuration::FrameSyncType::FRAME_INTERPOLATION);
+	#if defined(PLATFORM_VITA)
+		if (StageTest::instance().isUncapped())
+		{
+			// No delay at all
+		}
+		else
+	#endif
 		if (usingFramecap)
 		{
 			double delay = mNextRefreshTime - currentTime;

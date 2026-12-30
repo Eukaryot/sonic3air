@@ -7,6 +7,7 @@
 */
 
 #include "oxygen/pch.h"
+#include "oxygen/drawing/gxm/GxmDevice.h"
 #include "oxygen/drawing/upscaler/UpscalerCollection.h"
 
 
@@ -30,7 +31,12 @@ void UpscalerCollection::loadUpscalers()
 		upscaler.addOpenGLShader(L"data/shader/upscaler_soft.shader", "Scanlines");
 	}
 
-#if !defined(PLATFORM_VITA)
+#if defined(PLATFORM_VITA)
+	// The more demanding upscalers are only supported by the sceGXM drawer, not when using vitaGL
+	if (!GxmDevice::isActive())
+		return;
+#endif
+
 	{
 		// xBRZ upscaler
 		UpscalerDefinition& upscaler = addUpscaler("xbrz", "xBRZ");
@@ -55,7 +61,6 @@ void UpscalerCollection::loadUpscalers()
 		upscaler.mLookupTextures.push_back(L"data/shader/hq3x.png");
 		upscaler.mLookupTextures.push_back(L"data/shader/hq4x.png");
 	}
-#endif
 }
 
 int UpscalerCollection::getUpscalerIndexByName(std::string_view name) const

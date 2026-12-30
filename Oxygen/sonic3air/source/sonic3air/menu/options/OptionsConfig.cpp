@@ -146,8 +146,16 @@ void OptionsConfig::buildDisplay()
 		if (highest >= Configuration::RenderMethod::OPENGL_FULL)
 			configBuilder.addOption("OpenGL Hardware", (uint32)Configuration::RenderMethod::OPENGL_FULL);
 	#else
-		// OpenGL Hardware does not work correctly on PSVita
-		configBuilder.addOption("OpenGL Software", (uint32)Configuration::RenderMethod::OPENGL_SOFT);
+		// Same render methods as elsewhere, but using sceGXM; the vitaGL fallback only supports the software renderer
+		if (highest >= Configuration::RenderMethod::OPENGL_FULL)
+		{
+			configBuilder.addOption("sceGXM Software", (uint32)Configuration::RenderMethod::OPENGL_SOFT);
+			configBuilder.addOption("sceGXM Hardware", (uint32)Configuration::RenderMethod::OPENGL_FULL);
+		}
+		else
+		{
+			configBuilder.addOption("vitaGL Software", (uint32)Configuration::RenderMethod::OPENGL_SOFT);
+		}
 	#endif
 
 		configBuilder.addSetting("Frame Sync:", option::FRAME_SYNC)
@@ -178,16 +186,16 @@ void OptionsConfig::buildDisplay()
 
 	CATEGORY("Screen Filter")
 	{
-	#if !defined(PLATFORM_VITA)
-		configBuilder.addSetting("Screen Filter:", option::SCREEN_FILTER_INDEX)
-			.addOption("Pixel", 1)
-			.addOption("xBRZ", 2)
-			.addOption("HQx", 3);
-	#else
-		// High quality filters on the PSVITA is playing in slowmotion...
 		configBuilder.addSetting("Screen Filter:", option::SCREEN_FILTER_INDEX)
 			.addOption("Pixel", 1);
+	#if defined(PLATFORM_VITA)
+		// The high quality filters are only supported when using sceGXM, see "UpscalerCollection::loadUpscalers"
+		if (Configuration::getHighestSupportedRenderMethod() >= Configuration::RenderMethod::OPENGL_FULL)
 	#endif
+		{
+			configBuilder.addOption("xBRZ", 2);
+			configBuilder.addOption("HQx", 3);
+		}
 
 		configBuilder.addSetting("Variant:", option::SCREEN_FILTER_PIXEL_VARIANT)
 			.addOption("Sharp", 0)

@@ -141,6 +141,7 @@ public:
 	inline static Configuration& instance()  { return *mSingleInstance; }
 
 	static RenderMethod getHighestSupportedRenderMethod();
+	static const char* getRenderMethodName(RenderMethod renderMethod);		// For log output and display
 
 public:
 	Configuration();

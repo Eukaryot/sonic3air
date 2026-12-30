@@ -216,7 +216,12 @@ bool Shader::compileShader(GLenum shaderType, GLuint& shaderHandle, const String
 	int len = source.length();
 	const GLchar* src = (GLchar*)(*source);
 
+#if defined(PLATFORM_VITA)
+	// The Vita shaders are written in Cg; vitaGL would treat them as GLSL (and try to translate them) when using the standard shader types
+	shaderHandle = glCreateShader((shaderType == GL_VERTEX_SHADER) ? GL_CG_VERTEX_SHADER_EXT : GL_CG_FRAGMENT_SHADER_EXT);
+#else
 	shaderHandle = glCreateShader(shaderType);
+#endif
 	glShaderSource(shaderHandle, 1, &src, &len);
 	glCompileShader(shaderHandle);
 

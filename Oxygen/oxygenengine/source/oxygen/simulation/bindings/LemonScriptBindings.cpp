@@ -184,7 +184,7 @@ namespace
 		value = (value << 8) + (value >> 8);
 		for (uint32 i = 0; i < bytes; i += 2)
 		{
-			*(uint16*)(&pointer[i]) = value;
+			rmx::writeMemoryUnaligned<uint16>(&pointer[i], value);
 		}
 	}
 
@@ -202,7 +202,7 @@ namespace
 
 		for (uint32 i = 0; i < bytes; i += 4)
 		{
-			*(uint32*)(&pointer[i]) = value;
+			rmx::writeMemoryUnaligned<uint32>(&pointer[i], value);
 		}
 	}
 
@@ -539,11 +539,11 @@ namespace
 			return 0;
 
 		const uint32* colors = palette->getRawColors();
-		uint32* targetPointer = (uint32*)getEmulatorInterface().getMemoryPointer(targetAddress, true, (uint32)numColors * sizeof(uint32));
+		uint8* targetPointer = getEmulatorInterface().getMemoryPointer(targetAddress, true, (uint32)numColors * sizeof(uint32));
 		for (size_t i = 0; i < numColors; ++i)
 		{
 			// Maintain ABGR32 color format despite endianness change by swapping bytes
-			targetPointer[i] = swapBytes32(colors[i]);
+			rmx::writeMemoryUnaligned<uint32>(&targetPointer[i * sizeof(uint32)], swapBytes32(colors[i]));
 		}
 		return (uint16)numColors;
 	}

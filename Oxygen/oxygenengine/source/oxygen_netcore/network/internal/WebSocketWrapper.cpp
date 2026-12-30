@@ -101,7 +101,7 @@ bool WebSocketWrapper::processReceivedClientPacket(std::vector<uint8>& data)
 		}
 		else
 		{
-			payloadLength = swapBytes64(*(uint64*)&data[offset]);
+			payloadLength = rmx::readMemoryUnalignedSwapped<uint64>(&data[offset]);
 			offset += 8;
 			// TODO: Limit length to some reasonable value
 		}
@@ -143,7 +143,7 @@ void WebSocketWrapper::wrapDataToSendToClient(const std::vector<uint8>& data, st
 	else
 	{
 		headerContent[1] += 127;
-		*(uint64*)&headerContent[2] = (uint64)data.size();
+		rmx::writeMemoryUnaligned<uint64>(&headerContent[2], (uint64)data.size());
 		headerSize += 8;
 	}
 

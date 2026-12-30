@@ -8,11 +8,27 @@
 
 #include "sonic3air/pch.h"
 #include "sonic3air/platform/PlatformSpecifics.h"
+#include "sonic3air/data/SharedDatabase.h"
+
+#include "oxygen/platform/PlatformFunctions.h"
 
 #if defined(PLATFORM_VITA)
 	#include <vitasdk.h>
 	#include <vitaGL.h>
 	#include "sonic3air/platform/vita/trophies.h"
+	#include "oxygen/drawing/gxm/GxmDevice.h"
+#endif
+
+
+#if defined(PLATFORM_VITA)
+// Present an otherwise empty frame, so that system dialogs get updated and drawn
+extern "C" void presentDialogFrame()
+{
+	if (GxmDevice::isActive())
+		GxmDevice::instance().present();
+	else
+		vglSwapBuffers(GL_TRUE);
+}
 #endif
 
 
@@ -41,7 +57,7 @@ namespace
 
 		while (sceMsgDialogGetStatus() != SCE_COMMON_DIALOG_STATUS_FINISHED)
 		{
-			vglSwapBuffers(GL_TRUE);
+			presentDialogFrame();
 		}
 		sceMsgDialogTerm();
 	}
@@ -52,6 +68,33 @@ namespace
 		warning(msg);
 		sceKernelExitProcess(0);
 		while (1);
+	}
+
+	// IDs as defined in the trophy pack (TROPHY.TRP); ID 0 is the platinum trophy
+	uint32 getTrophyId(uint32 achievementId)
+	{
+		switch (achievementId)
+		{
+			case SharedDatabase::Achievement::ACHIEVEMENT_300_RINGS:					return 1;
+			case SharedDatabase::Achievement::ACHIEVEMENT_DOUBLE_INVINCIBILITY:		return 2;
+			case SharedDatabase::Achievement::ACHIEVEMENT_CONTINUES:					return 3;
+			case SharedDatabase::Achievement::ACHIEVEMENT_GOING_HYPER:					return 4;
+			case SharedDatabase::Achievement::ACHIEVEMENT_SCORE:						return 5;
+			case SharedDatabase::Achievement::ACHIEVEMENT_ELECTROCUTE:					return 6;
+			case SharedDatabase::Achievement::ACHIEVEMENT_LONGPLAY:					return 7;
+			case SharedDatabase::Achievement::ACHIEVEMENT_BS_PERFECT:					return 8;
+			case SharedDatabase::Achievement::ACHIEVEMENT_GS_EXIT_TOP:					return 9;
+			case SharedDatabase::Achievement::ACHIEVEMENT_SM_JACKPOT:					return 10;
+			case SharedDatabase::Achievement::ACHIEVEMENT_AIZ_TIMEATTACK:				return 11;
+			case SharedDatabase::Achievement::ACHIEVEMENT_MGZ_GIANTRINGS:				return 12;
+			case SharedDatabase::Achievement::ACHIEVEMENT_ICZ_SNOWBOARDING:			return 13;
+			case SharedDatabase::Achievement::ACHIEVEMENT_ICZ_KNUX_SUNRISE:			return 14;
+			case SharedDatabase::Achievement::ACHIEVEMENT_LBZ_STAY_DRY:				return 15;
+			case SharedDatabase::Achievement::ACHIEVEMENT_MHZ_OPEN_MONITORS:			return 16;
+			case SharedDatabase::Achievement::ACHIEVEMENT_FBZ_FREE_ANIMALS:			return 17;
+			case SharedDatabase::Achievement::ACHIEVEMENT_SSZ_DECOYS:					return 18;
+			default: return 0;
+		}
 	}
 
 	int file_exists(const char* path)
@@ -75,7 +118,9 @@ void PlatformSpecifics::platformStartup()
 	if (!file_exists("ur0:/data/libshacccg.suprx") && !file_exists("ur0:/data/external/libshacccg.suprx"))
 		fatal_error("Error: libshacccg.suprx is not installed.");
 
-	vglInitExtended(0, 960, 544, 12 * 1024 * 1024, SCE_GXM_MULTISAMPLE_NONE);
+	// Use sceGXM directly, except if vitaGL is explicitly requested as a fallback by creating this file
+	if (file_exists("ux0:data/sonic3air/use_vitagl") || !GxmDevice::instance().startup())
+		vglInitExtended(0, 960, 544, 12 * 1024 * 1024, SCE_GXM_MULTISAMPLE_NONE);
 
 	// Initing trophy system
 	SceIoStat st;
@@ -87,6 +132,15 @@ void PlatformSpecifics::platformStartup()
 		warning("This game features unlockable trophies but NoTrpDrm is not installed. If you want to be able to unlock trophies, please install it.");
 	}
 
-	changeWorkingDirectory(L"ux0:/data/sonic3air");
+	PlatformFunctions::changeWorkingDirectory(L"ux0:/data/sonic3air");
+#endif
+}
+
+void PlatformSpecifics::onAchievementUnlocked(uint32 achievementId)
+{
+#if defined(PLATFORM_VITA)
+	const uint32 trophyId = getTrophyId(achievementId);
+	if (trophyId != 0)
+		trophies_unlock(trophyId);
 #endif
 }

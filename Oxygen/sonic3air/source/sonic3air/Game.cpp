@@ -17,6 +17,7 @@
 #include "sonic3air/menu/GameApp.h"
 #include "sonic3air/menu/SharedResources.h"
 #include "sonic3air/scriptimpl/ScriptImplementations.h"
+#include "sonic3air/platform/PlatformSpecifics.h"
 
 #include "oxygen/application/Application.h"
 #include "oxygen/application/Configuration.h"
@@ -451,6 +452,41 @@ void Game::startIntoLevelSelect()
 	simulation.resetIntoGame("EntryFunctions.levelSelect");
 
 	startIntoGameInternal();
+}
+
+void Game::startIntoStage(uint16 stageCode, uint8 characters)
+{
+	const bool isSpecialStageS3 = (stageCode >= 0x4000 && stageCode <= 0x4006);
+	const bool isSpecialStageSK = (stageCode >= 0x4100 && stageCode <= 0x4106);
+	if (!isSpecialStageS3 && !isSpecialStageSK)
+	{
+		startIntoLevel(Mode::UNDEFINED, 0, stageCode, characters);
+		return;
+	}
+
+	mMode = Mode::UNDEFINED;
+	mSubMode = 0;
+
+	// Go directly into the game mode loop, and set up everything needed by special stages in emulator RAM
+	const std::vector<std::pair<std::string, std::string>> callStack = { { "GameModeControlLoop", "@EntryPoint" } };
+	Application::instance().getSimulation().resetIntoGame(&callStack);
+	startIntoGameInternal();
+
+	EmulatorInterface& emulatorInterface = *mEmulatorInterface;
+	emulatorInterface.writeMemory8 (0xfffff600, 0x34);					// Game mode: Special Stage
+	emulatorInterface.writeMemory8 (0xfffffe12, 3);						// Lives
+	emulatorInterface.writeMemory8 (0xfffffe16, stageCode & 0x07);		// Next special stage
+	emulatorInterface.writeMemory16(0xffffff08, characters);
+	emulatorInterface.writeMemory16(0xffffff0a, characters);
+	emulatorInterface.writeMemory32(0xffffffc0, 5000);					// Score for next extra life
+	emulatorInterface.writeMemory8 (0xffffffbb, isSpecialStageSK ? 1 : 0);
+	if (isSpecialStageSK)
+	{
+		// Chaos emeralds were collected and traded in for gray super emeralds
+		emulatorInterface.writeMemory8(0xffffffb0, 7);
+		for (int i = 0; i < 7; ++i)
+			emulatorInterface.writeMemory8(0xffffffb2 + i, 2);
+	}
 }
 
 void Game::startIntoMainMenuBG()
@@ -906,6 +942,7 @@ void Game::setAchievementComplete(uint32 achievementId)
 	if (mPlayerProgress.mAchievements.getAchievementState(achievementId) == 0)
 	{
 		mPlayerProgress.mAchievements.mAchievementStates[achievementId] = 1;
+		PlatformSpecifics::onAchievementUnlocked(achievementId);
 		SharedDatabase::Achievement* achievement = SharedDatabase::getAchievement(achievementId);
 		if (nullptr != achievement)
 		{

@@ -3574,6 +3574,7 @@ private:
 		uint8 VoicesHigh;			// S&K: 2Bh		; High byte of pointer to track's voices, used only if zUpdatingSFX is set
 		uint32 Stack_top;			// S&K: 2Ch-2Fh	; Track stack; can be used by LoopCounters
 	};
+	#pragma pack()		// Must not affect the members below, as misaligned objects lead to crashes on ARM
 
 private:
 	uint8 mRegisters[0x20] = { 0 };

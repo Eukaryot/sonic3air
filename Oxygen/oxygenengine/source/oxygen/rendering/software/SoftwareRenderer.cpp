@@ -17,11 +17,6 @@
 #include "oxygen/drawing/DrawerTexture.h"
 #include "oxygen/drawing/software/BlitterHelper.h"
 
-#if defined(PLATFORM_VITA)
-	#include <psp2/kernel/clib.h>
-#endif
-
-
 namespace detail
 {
 	class PixelBlockWriter
@@ -70,15 +65,11 @@ namespace detail
 		{
 			// Same as above, but with hardcoded "pixels == 8"
 			const PatternManager::CacheItem::Pattern& pattern = mPatternCache[patternIndex & 0x07ff].mFlipVariation[(patternIndex >> 11) & 3];
-			uint64* dst = (uint64*)&mContent[mPosition + x];
-			const uint64* srcPatternPixels = (uint64*)&pattern.mPixels[mPatternPixelOffset];
+			uint8* dst = &mContent[mPosition + x];
+			const uint8* srcPatternPixels = &pattern.mPixels[mPatternPixelOffset];
 
-		#if !defined(PLATFORM_VITA)
-			*dst = *srcPatternPixels;
-		#else
-			// This fixes a crash
-			sceClibMemcpy(dst, srcPatternPixels, sizeof(*dst));
-		#endif
+			// The destination can be unaligned, so this must not be a direct 64-bit write
+			memcpy(dst, srcPatternPixels, 8);
 
 			const uint16 patternBits = (patternIndex & 0xe000);		// Includes priority bit and atex
 			if (mLastPatternBits != patternBits)
@@ -526,7 +517,18 @@ void SoftwareRenderer::renderPlane(const PlaneGeometry& geometry)
 			if (geometry.mPriorityFlag)
 			{
 				uint8* RESTRICT dstDepth = &mDepthBuffer[block.mStartCoords.x + block.mStartCoords.y * 0x200];
-				for (int i = 0; i < block.mNumPixels; ++i)
+				int i = 0;
+				for (; i + 4 <= block.mNumPixels; i += 4)
+				{
+					const uint32 bits = rmx::readMemoryUnaligned<uint32>(&src[i]);
+					if ((bits & 0x0f0f0f0f) == 0)	// Skip fully transparent parts quickly
+						continue;
+					if (bits & 0x0000000f)  { dstRGBA[i]     = paletteWithAtex[(bits)       & 0xff];  dstDepth[i]     = 0x80; }
+					if (bits & 0x00000f00)  { dstRGBA[i + 1] = paletteWithAtex[(bits >> 8)  & 0xff];  dstDepth[i + 1] = 0x80; }
+					if (bits & 0x000f0000)  { dstRGBA[i + 2] = paletteWithAtex[(bits >> 16) & 0xff];  dstDepth[i + 2] = 0x80; }
+					if (bits & 0x0f000000)  { dstRGBA[i + 3] = paletteWithAtex[(bits >> 24)];         dstDepth[i + 3] = 0x80; }
+				}
+				for (; i < block.mNumPixels; ++i)
 				{
 					if (src[i] & 0x0f)
 					{
@@ -537,7 +539,18 @@ void SoftwareRenderer::renderPlane(const PlaneGeometry& geometry)
 			}
 			else
 			{
-				for (int i = 0; i < block.mNumPixels; ++i)
+				int i = 0;
+				for (; i + 4 <= block.mNumPixels; i += 4)
+				{
+					const uint32 bits = rmx::readMemoryUnaligned<uint32>(&src[i]);
+					if ((bits & 0x0f0f0f0f) == 0)	// Skip fully transparent parts quickly
+						continue;
+					if (bits & 0x0000000f)  dstRGBA[i]     = paletteWithAtex[(bits)       & 0xff];
+					if (bits & 0x00000f00)  dstRGBA[i + 1] = paletteWithAtex[(bits >> 8)  & 0xff];
+					if (bits & 0x000f0000)  dstRGBA[i + 2] = paletteWithAtex[(bits >> 16) & 0xff];
+					if (bits & 0x0f000000)  dstRGBA[i + 3] = paletteWithAtex[(bits >> 24)];
+				}
+				for (; i < block.mNumPixels; ++i)
 				{
 					if (src[i] & 0x0f)
 					{
@@ -577,34 +590,43 @@ void SoftwareRenderer::renderSprite(const SpriteGeometry& geometry)
 			const int minY = rect.y;
 			const int maxY = rect.y + rect.height;
 
+			const int spriteX = sprite.mInterpolatedPosition.x;
+			const int spriteY = sprite.mInterpolatedPosition.y;
+			const bool useDepthTest = (depthValue == 0 && !mEmptyDepthBuffer);	// Depth values are only ever 0 or 0x80
+			const uint8 atex = (sprite.mFirstPattern >> 9) & 0x30;
+
 			for (int y = minY; y < maxY; ++y)
 			{
-				const uint32* palette = (y < paletteManager.mSplitPositionY) ? palettes[0] : palettes[1];
+				const uint32* palette = ((y < paletteManager.mSplitPositionY) ? palettes[0] : palettes[1]) + atex;
+				const uint8* RESTRICT depth = &mDepthBuffer[y * 0x200];
+				uint32* RESTRICT dstLine = gameScreenBitmap.getPixelPointer(0, y);
 
-				for (int x = minX; x < maxX; ++x)
+				const int vy = y - spriteY;
+				int patternY = vy / 8;
+				if (sprite.mFirstPattern & 0x1000)
+					patternY = sprite.mSize.y - patternY - 1;
+
+				// Go through the patterns in this line, so that the lookup is needed only once per 8 pixels
+				for (int x = minX; x < maxX; )
 				{
-					// Depth test
-					if (depthValue < mDepthBuffer[x + y * 0x200])
-						continue;
-
-					int vx = x - sprite.mInterpolatedPosition.x;
-					int vy = y - sprite.mInterpolatedPosition.y;
-
+					const int vx = x - spriteX;
 					int patternX = vx / 8;
-					int patternY = vy / 8;
 					if (sprite.mFirstPattern & 0x0800)
 						patternX = sprite.mSize.x - patternX - 1;
-					if (sprite.mFirstPattern & 0x1000)
-						patternY = sprite.mSize.y - patternY - 1;
 
 					const uint16 patternIndex = sprite.mFirstPattern + patternY + patternX * sprite.mSize.y;
 					const PatternManager::CacheItem::Pattern& pattern = patternCache[patternIndex & 0x07ff].mFlipVariation[(patternIndex >> 11) & 3];
+					const uint8* RESTRICT src = &pattern.mPixels[(vy & 7) * 8 + (vx & 7)];
+					const int endX = std::min(x + 8 - (vx & 7), maxX);
 
-					uint8 colorIndex = pattern.mPixels[(vx%8) + (vy%8) * 8];
-					colorIndex += (patternIndex >> 9) & 0x30;
-					if (colorIndex & 0x0f)
+					for (; x < endX; ++x, ++src)
 					{
-						uint32& dst = *gameScreenBitmap.getPixelPointer(x, y);
+						const uint8 colorIndex = *src;
+						if ((colorIndex & 0x0f) == 0)
+							continue;
+						if (useDepthTest && depth[x] != 0)
+							continue;
+
 						if (useTintColor)
 						{
 							Color color = Color::fromABGR32(palette[colorIndex]);
@@ -612,12 +634,12 @@ void SoftwareRenderer::renderSprite(const SpriteGeometry& geometry)
 							color.g = saturate(sprite.mAddedColor.g + color.g * sprite.mTintColor.g);
 							color.b = saturate(sprite.mAddedColor.b + color.b * sprite.mTintColor.b);
 							color.a = saturate(sprite.mAddedColor.a + color.a * sprite.mTintColor.a);
-							uint32 src = color.getABGR32();
-							BlitterHelper::blendPixelAlpha((uint8*)&dst, (uint8*)&src);
+							const uint32 srcColor = color.getABGR32();
+							BlitterHelper::blendPixelAlpha((uint8*)&dstLine[x], (uint8*)&srcColor);
 						}
 						else
 						{
-							dst = palette[colorIndex];
+							dstLine[x] = palette[colorIndex];
 						}
 					}
 				}

@@ -35,8 +35,49 @@ namespace mainmenu
 		OPTIONS		= 0x10,
 		EXTRAS		= 0x11,
 		MODS		= 0x12,
+		DEBUG_STAGE	= 0x13,
 		EXIT		= 0xff
 	};
+
+	struct DebugStage
+	{
+		uint16 mCode;
+		const char* mName;
+	};
+	static const DebugStage DEBUG_STAGES[] =
+	{
+		{ 0x0000, "ANGEL ISLAND 1" },		{ 0x0001, "ANGEL ISLAND 2" },
+		{ 0x0100, "HYDROCITY 1" },			{ 0x0101, "HYDROCITY 2" },
+		{ 0x0200, "MARBLE GARDEN 1" },		{ 0x0201, "MARBLE GARDEN 2" },
+		{ 0x0300, "CARNIVAL NIGHT 1" },		{ 0x0301, "CARNIVAL NIGHT 2" },
+		{ 0x0500, "ICECAP 1" },				{ 0x0501, "ICECAP 2" },
+		{ 0x0600, "LAUNCH BASE 1" },		{ 0x0601, "LAUNCH BASE 2" },
+		{ 0x0700, "MUSHROOM HILL 1" },		{ 0x0701, "MUSHROOM HILL 2" },
+		{ 0x0400, "FLYING BATTERY 1" },		{ 0x0401, "FLYING BATTERY 2" },
+		{ 0x0800, "SANDOPOLIS 1" },			{ 0x0801, "SANDOPOLIS 2" },
+		{ 0x0900, "LAVA REEF 1" },			{ 0x0901, "LAVA REEF 2" },
+		{ 0x1600, "LAVA REEF BOSS" },		{ 0x1601, "HIDDEN PALACE" },
+		{ 0x0a00, "SKY SANCTUARY" },		{ 0x0a01, "SKY SANCTUARY (KNUX)" },
+		{ 0x0b00, "DEATH EGG 1" },			{ 0x0b01, "DEATH EGG 2" },
+		{ 0x1700, "DEATH EGG BOSS" },		{ 0x0c00, "DOOMSDAY" },
+		{ 0x1300, "BONUS: GUMBALLS" },		{ 0x1400, "BONUS: GLOWING SPHERES" },	{ 0x1500, "BONUS: SLOT MACHINE" },
+		{ 0x4000, "SPECIAL STAGE 1" },		{ 0x4001, "SPECIAL STAGE 2" },			{ 0x4002, "SPECIAL STAGE 3" },
+		{ 0x4003, "SPECIAL STAGE 4" },		{ 0x4004, "SPECIAL STAGE 5" },			{ 0x4005, "SPECIAL STAGE 6" },
+		{ 0x4006, "SPECIAL STAGE 7" },
+		{ 0x4100, "SPECIAL STAGE 8" },		{ 0x4101, "SPECIAL STAGE 9" },			{ 0x4102, "SPECIAL STAGE 10" },
+		{ 0x4103, "SPECIAL STAGE 11" },		{ 0x4104, "SPECIAL STAGE 12" },			{ 0x4105, "SPECIAL STAGE 13" },
+		{ 0x4106, "SPECIAL STAGE 14" }
+	};
+	static const char* DEBUG_CHARACTERS[] = { "S+T", "SONIC", "TAILS", "KNUX" };
+
+	bool isDebugStageSelectEnabled()
+	{
+	#if defined(PLATFORM_VITA)
+		if (FTX::FileSystem->exists(L"ux0:data/sonic3air/debugmenu.enable"))
+			return true;
+	#endif
+		return EngineMain::getDelegate().useDeveloperFeatures();
+	}
 }
 
 
@@ -52,6 +93,14 @@ MainMenu::MainMenu(MenuBackground& menuBackground) :
 		mMenuEntries.addEntry("OPTIONS",	 mainmenu::OPTIONS);
 		mMenuEntries.addEntry("EXTRAS",		 mainmenu::EXTRAS);
 		mMenuEntries.addEntry("MODS",		 mainmenu::MODS);
+
+		// Only for debugging: Direct start of any stage
+		if (mainmenu::isDebugStageSelectEnabled())
+		{
+			GameMenuEntry& entry = mMenuEntries.addEntry("DEBUG STAGE", mainmenu::DEBUG_STAGE);
+			for (const mainmenu::DebugStage& stage : mainmenu::DEBUG_STAGES)
+				entry.addOption(stage.mName, stage.mCode);
+		}
 
 	#if !defined(PLATFORM_ANDROID) && !defined(PLATFORM_IOS) && !defined(PLATFORM_WEB)
 		mMenuEntries.addEntry("EXIT",		 mainmenu::EXIT);
@@ -175,10 +224,28 @@ void MainMenu::update(float timeElapsed)
 						openMods();
 						break;
 
+					case mainmenu::DEBUG_STAGE:
+						playMenuSound(0x63);
+						mState = State::FADE_TO_DEBUGSTAGE;
+						GameApp::instance().getGameView().startFadingOut();
+						break;
+
 					case mainmenu::EXIT:
 						exitGame();
 						break;
 				}
+			}
+			else if (selectedData == mainmenu::DEBUG_STAGE && result == GameMenuEntries::UpdateResult::NONE && (keys.Left.justPressed() || keys.Right.justPressed()))
+			{
+				// Already at the first or last stage, so wrap around
+				GameMenuEntry& entry = mMenuEntries.selected();
+				entry.mSelectedIndex = keys.Left.justPressed() ? (entry.mOptions.size() - 1) : 0;
+				playMenuSound(0x5b);
+			}
+			else if (selectedData == mainmenu::DEBUG_STAGE && keys.Y.justPressed())
+			{
+				playMenuSound(0x5b);
+				mDebugStageCharacters = (mDebugStageCharacters + 1) % 4;
 			}
 			else if (keys.B.justPressed() || keys.Back.justPressed())
 			{
@@ -224,6 +291,12 @@ void MainMenu::update(float timeElapsed)
 					openActSelectMenu();
 					break;
 
+				case State::FADE_TO_DEBUGSTAGE:
+					Game::instance().startIntoStage((uint16)mMenuEntries.selected().selected().mValue, mDebugStageCharacters);
+					GameApp::instance().onStartGame();
+					mMenuBackground->setGameStartedMenu();
+					break;
+
 				case State::FADE_TO_EXIT:
 					FTX::System->quit();
 					break;
@@ -242,13 +315,17 @@ void MainMenu::render()
 
 	Drawer& drawer = EngineMain::instance().getDrawer();
 
-	const int positionY[] = { 31, 58, 85,  125, 146, 167,  195 };
+	static const int POSITION_Y[] = { 31, 58, 85,  125, 146, 167,  195 };
+	static const int POSITION_Y_DEBUG[] = { 31, 58, 85,  118, 137, 156,  175, 201 };
+	const int* positionY = (mMenuEntries.size() > 7) ? POSITION_Y_DEBUG : POSITION_Y;
 	for (size_t line = 0; line < mMenuEntries.size(); ++line)
 	{
 		bool isMainEntry = (line < 3);
 
 		const auto& entry = mMenuEntries[line];
-		const std::string& text = entry.mOptions.empty() ? entry.mText : entry.mOptions[entry.mSelectedIndex].mText;
+		std::string text = entry.mOptions.empty() ? entry.mText : entry.mOptions[entry.mSelectedIndex].mText;
+		if (entry.mData == mainmenu::DEBUG_STAGE)
+			text = "< " + text + " > " + mainmenu::DEBUG_CHARACTERS[mDebugStageCharacters];
 
 		const int lineOffset = (mState < State::SHOW) ? (int)(mMenuEntries.size() - 1 - line) : (int)line;
 		const int px = (isMainEntry ? 218 : 232) + roundToInt(saturate(1.0f - mVisibility - lineOffset * 0.1f) * 200.0f - mMenuEntries[line].mAnimation.mVisibility * 10.0f);
@@ -272,7 +349,18 @@ void MainMenu::render()
 			printOptions.mAlignment = 4;
 			printOptions.mTintColor = color;
 			printOptions.mSpacing = 1;
-			drawer.printText(global::mOxyfontRegular, Recti(px, py, 200, 10), text, printOptions);
+			Font* font = &global::mOxyfontRegular;
+			if (entry.mData == mainmenu::DEBUG_STAGE)
+			{
+				// Make sure that even long stage names fit in
+				printOptions.mSpacing = 0;
+				const int maxWidth = (int)mRect.width - 226;
+				if (font->getWidth(text) > maxWidth)
+					font = &global::mOxyfontSmall;
+				if (font->getWidth(text) > maxWidth)
+					font = &global::mOxyfontTiny;
+			}
+			drawer.printText(*font, Recti(px, py, 200, 10), text, printOptions);
 		}
 	}
 

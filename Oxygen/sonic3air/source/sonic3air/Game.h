@@ -63,6 +63,7 @@ public:
 	void startIntoCompetitionMode();
 	void startIntoBlueSphere();
 	void startIntoLevelSelect();
+	void startIntoStage(uint16 stageCode, uint8 characters);	// For debugging; stage code is either zone and act, or 0x4000..0x4006 for the S3 special stages, 0x4100..0x4106 for the S&K special stages
 	void startIntoMainMenuBG();
 
 	void onPreUpdateFrame();

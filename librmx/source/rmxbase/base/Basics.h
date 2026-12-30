@@ -58,12 +58,12 @@ FORCE_INLINE static uint64 swapBytes64(uint64 value)
 namespace rmx
 {
 	template<typename T> T swapBytes(T value) { return value; }
-	template<> int16  swapBytes(int16 value);
-	template<> uint16 swapBytes(uint16 value);
-	template<> int32  swapBytes(int32 value);
-	template<> uint32 swapBytes(uint32 value);
-	template<> int64  swapBytes(int64 value);
-	template<> uint64 swapBytes(uint64 value);
+	template<> FORCE_INLINE int16 swapBytes(int16 value) { return swapBytes16(value); }
+	template<> FORCE_INLINE uint16 swapBytes(uint16 value) { return swapBytes16(value); }
+	template<> FORCE_INLINE int32 swapBytes(int32 value) { return swapBytes32(value); }
+	template<> FORCE_INLINE uint32 swapBytes(uint32 value) { return swapBytes32(value); }
+	template<> FORCE_INLINE int64 swapBytes(int64 value) { return swapBytes64(value); }
+	template<> FORCE_INLINE uint64 swapBytes(uint64 value) { return swapBytes64(value); }
 }
 
 

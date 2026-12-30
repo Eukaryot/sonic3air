@@ -291,10 +291,12 @@ const Vec2i& OpenGLDrawerResources::getPaletteTextureSize() const
 
 OpenGLUpscaler& OpenGLDrawerResources::getUpscaler()
 {
-	const Configuration::ScreenFilter& config = Configuration::instance().mScreenFilter;
-
 #if defined(PLATFORM_VITA)
+	// Only the pixel upscaler is available on Vita
+	Configuration::ScreenFilter& config = Configuration::instance().mScreenFilter;
 	config.mUpscalerNameHash = UPSCALER_HASH_PIXEL;
+#else
+	const Configuration::ScreenFilter& config = Configuration::instance().mScreenFilter;
 #endif
 
 	OpenGLUpscaler* upscaler = nullptr;

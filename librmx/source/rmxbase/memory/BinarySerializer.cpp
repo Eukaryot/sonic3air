@@ -307,7 +307,7 @@ void BinarySerializer::readPortable(void* address, size_t bytes, bool checkEndia
 			uint64 value = 0;
 			mInputStream->read(reinterpret_cast<char*>(&value), bytes);
 			RMX_CHECK(mInputStream->good(), "BinarySerializer: I/O error while deserializing", RMX_REACT_THROW);
-			*reinterpret_cast<uint64*>(address) = swapBytes64(value);
+			rmx::writeMemoryUnaligned<uint64>(address, swapBytes64(value));
 			return;
 		}
 
@@ -340,7 +340,7 @@ void BinarySerializer::writePortable(const void* address, size_t bytes, bool che
 	{
 		if (bytes == 8)
 		{
-			uint64 value = swapBytes64(*reinterpret_cast<const uint64*>(address));
+			uint64 value = rmx::readMemoryUnalignedSwapped<uint64>(address);
 			mOutputStream->write(reinterpret_cast<char*>(&value), bytes);
 			RMX_CHECK(mOutputStream->good(), "BinarySerializer: I/O error while serializing", RMX_REACT_THROW);
 			return;

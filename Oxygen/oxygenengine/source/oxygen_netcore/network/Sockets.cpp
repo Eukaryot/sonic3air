@@ -35,6 +35,9 @@
 
 #ifdef __vita__
 	#define SOMAXCONN 4096
+	#ifndef MSG_NOSIGNAL
+		#define MSG_NOSIGNAL 0		// There is no SIGPIPE on Vita
+	#endif
 #endif
 
 

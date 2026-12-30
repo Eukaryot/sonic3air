@@ -97,29 +97,33 @@ struct BlitterHelper
 		}
 	}
 
+	static FORCE_INLINE void blendPixelAlphaFast(uint32& dst, const uint32& src)
+	{
+		// Same result as "blendPixelAlpha", with shortcuts for the by far most common cases of fully transparent and fully opaque pixels
+		const uint32 color = src;
+		const uint32 alpha = color >> 24;
+		if (alpha == 0)
+			return;
+		if (alpha == 0xff)
+			dst = (color & 0x00ffffff) | (dst & 0xff000000);
+		else
+			blendPixelAlpha((uint8*)&dst, (const uint8*)&src);
+	}
+
 	static inline void blendLineAlpha(uint32* dst_, const uint32* src_, size_t numPixels)
 	{
-		uint8* dst = (uint8*)dst_;
-		const uint8* src = (const uint8*)src_;
 		for (size_t x = 0; x < numPixels; ++x)
 		{
-			blendPixelAlpha(dst, src);
-			dst += 4;
-			src += 4;
+			blendPixelAlphaFast(dst_[x], src_[x]);
 		}
 	}
 
 	static inline void blendLineAlphaWithDepth(uint32* dst_, const uint32* src_, size_t numPixels, uint8* depthBuffer, uint8 depthTestValue)
 	{
-		uint8* dst = (uint8*)dst_;
-		const uint8* src = (const uint8*)src_;
 		for (size_t x = 0; x < numPixels; ++x)
 		{
-			if (depthTestValue >= *depthBuffer)
-				blendPixelAlpha(dst, src);
-			dst += 4;
-			src += 4;
-			++depthBuffer;
+			if (depthTestValue >= depthBuffer[x])
+				blendPixelAlphaFast(dst_[x], src_[x]);
 		}
 	}
 

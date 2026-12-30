@@ -26,7 +26,8 @@ public:
 	enum class Type
 	{
 		SOFTWARE,
-		OPENGL
+		OPENGL,
+		GXM			// Only on PS Vita
 	};
 
 public:

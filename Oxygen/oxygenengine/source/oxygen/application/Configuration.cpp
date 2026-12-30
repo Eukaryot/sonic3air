@@ -8,6 +8,7 @@
 
 #include "oxygen/pch.h"
 #include "oxygen/application/Configuration.h"
+#include "oxygen/drawing/gxm/GxmDevice.h"
 #include "oxygen/helper/JsonHelper.h"
 #include "oxygen/helper/JsonSerializer.h"
 #include "oxygen/platform/PlatformFunctions.h"
@@ -226,11 +227,29 @@ namespace
 
 Configuration::RenderMethod Configuration::getHighestSupportedRenderMethod()
 {
-#if defined(PLATFORM_WEB) || (defined(PLATFORM_MAC) && defined(__arm64__)) || defined(PLATFORM_VITA)
+#if defined(PLATFORM_VITA)
+	// With sceGXM, "OpenGL Hardware" actually means the GXM renderer; vitaGL only supports the software renderer
+	return GxmDevice::isActive() ? RenderMethod::OPENGL_FULL : RenderMethod::OPENGL_SOFT;
+#elif defined(PLATFORM_WEB) || (defined(PLATFORM_MAC) && defined(__arm64__))
 	return RenderMethod::OPENGL_SOFT;
 #else
 	// Default is OpenGL Hardware render method (as it's the highest one), but this can be lowered as needed, e.g. for individual platforms or depending on the execution environment
 	return RenderMethod::OPENGL_FULL;
+#endif
+}
+
+const char* Configuration::getRenderMethodName(RenderMethod renderMethod)
+{
+	const bool isFull = (renderMethod == RenderMethod::OPENGL_FULL);
+	if (!isFull && renderMethod != RenderMethod::OPENGL_SOFT)
+		return "pure software";
+#if defined(PLATFORM_VITA)
+	// Note that the names used in "settings.json" are still "opengl-full" and "opengl-soft"
+	if (GxmDevice::isActive())
+		return isFull ? "sceGXM hardware" : "sceGXM software";
+	return "vitaGL software";
+#else
+	return isFull ? "opengl-full" : "opengl-soft";
 #endif
 }
 
