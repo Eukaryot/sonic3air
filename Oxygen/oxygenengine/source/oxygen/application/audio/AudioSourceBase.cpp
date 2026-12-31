@@ -60,6 +60,33 @@ void AudioSourceBase::progress(float precacheTime)
 	}
 }
 
+float AudioSourceBase::getMinimumPrecacheTime() const
+{
+	return needsMinimalLag() ? 0.1f : 0.25f;
+}
+
+float AudioSourceBase::getPreferredPrecacheTime() const
+{
+#if defined(PLATFORM_VITA)
+	// Playback must go on while the main thread is busy for a moment (e.g. when leaving a menu or loading a stage), or when reading from the memory card takes longer
+	//  -> Dynamic emulated sounds are excluded, as they have to react to changes like the tempo speedup
+	if (!isDynamic() || mAudioSourceType == AudioSourceType::OGG_VORBIS)
+		return 3.0f;
+#endif
+	return getMinimumPrecacheTime();
+}
+
+float AudioSourceBase::calculateJobPriority(float precacheTime) const
+{
+	const float length = mAudioBuffer.getLengthInSec();
+	const float urgentlyMissing = mReadTime + getMinimumPrecacheTime() - length;
+	if (urgentlyMissing > 0.0f)
+		return urgentlyMissing;
+
+	// Loading further ahead must not delay other audio sources, so use a tiny priority; or a negative one if there's nothing to do
+	return std::min(precacheTime - length, 0.0001f);
+}
+
 bool AudioSourceBase::checkForUnload(float timestamp)
 {
 	bool mayUnload = false;

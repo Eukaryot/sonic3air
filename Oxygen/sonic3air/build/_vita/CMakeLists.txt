@@ -17,7 +17,7 @@ include("${VITASDK}/share/vita.cmake" REQUIRED)
 set(VITA_APP_NAME "Sonic 3 A.I.R.")
 set(VITA_TITLEID "SAIR30000")
 set(VITA_VPKNAME "sonic3air")
-set(VITA_VERSION "01.21")
+set(VITA_VERSION "01.22")
 set(VITA_MKSFOEX_FLAGS "-d ATTRIBUTE2=12")
 
 # ON reproduces the flags of the original port, to compare performance on hardware

@@ -1,4 +1,4 @@
-# Sonic 3 A.I.R. for PlayStation Vita - beta-4 (sceGXM version)
+# Sonic 3 A.I.R. for PlayStation Vita - beta-5 (sceGXM version)
 
 This is a modified version of [Sonic 3 A.I.R.](https://github.com/Eukaryot/sonic3air) by Eukaryot, based on the [Vita port](https://github.com/v-atamanenko/sonic3air), whose last release was beta-2. Changes made in December 2026:
 - Native sceGXM renderer instead of vitaGL, including the xBRZ and HQx screen filters and background blur
