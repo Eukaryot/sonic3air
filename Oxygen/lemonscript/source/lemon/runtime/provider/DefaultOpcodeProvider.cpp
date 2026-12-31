@@ -706,6 +706,15 @@ namespace lemon
 				else
 				{
 					// If this is a native function, replace with a runtime opcode that just executes the function without the usual overheads
+					//  -> This is also used for script functions that have a native replacement
+					const Function* replacement = runtime.getProgram().getNativeReplacement((uint64)opcode.mParameter);
+					if (nullptr != replacement)
+					{
+						runtimeOpcode.mExecFunc = &OpcodeExec::exec_INLINE_NATIVE_CALL;
+						runtimeOpcode.setParameter((uint64)replacement);
+						return;
+					}
+
 					const Function* function = runtime.getProgram().getFunctionBySignature((uint64)opcode.mParameter);
 					if (nullptr != function && function->isA<NativeFunction>() && function->hasFlag(Function::Flag::ALLOW_INLINE_EXECUTION))
 					{

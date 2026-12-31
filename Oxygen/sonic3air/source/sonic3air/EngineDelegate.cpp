@@ -13,6 +13,7 @@
 #include "sonic3air/menu/GameApp.h"
 #include "sonic3air/menu/MenuBackground.h"
 #include "sonic3air/menu/SharedResources.h"
+#include "sonic3air/scriptimpl/ScriptImplementations.h"
 #include "sonic3air/version.inc"
 #if 0
 	#include "sonic3air/generator/ResourceScriptGenerator.h"
@@ -146,6 +147,8 @@ void EngineDelegate::registerNativizedCode(lemon::Program& program)
 {
 	static lemon::NativizedOpcodeProvider instance(&lemon::createNativizedCodeLookup);
 	program.mNativizedOpcodeProvider = instance.isValid() ? &instance : nullptr;
+
+	ScriptImplementations::registerNativeReplacements(program);
 }
 
 void EngineDelegate::onRuntimeInit(CodeExec& codeExec)

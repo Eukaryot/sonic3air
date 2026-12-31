@@ -162,7 +162,7 @@ void OggAudioSource::progressInternal(float precacheTime)
 	mPrecacheTime = precacheTime;
 
 	// Update job priority
-	setJobPriority(mPrecacheTime - mAudioBuffer.getLengthInSec());
+	setJobPriority(calculateJobPriority(mPrecacheTime));
 
 	if (Configuration::instance().mAudio.mUseAudioThreading)
 	{
@@ -224,7 +224,7 @@ bool OggAudioSource::jobFunc()
 	}
 
 	// Update job priority
-	setJobPriority(mPrecacheTime - mAudioBuffer.getLengthInSec());
+	setJobPriority(calculateJobPriority(mPrecacheTime));
 	SDL_UnlockMutex(mMutex);
 
 	// Keep going with this job, i.e. this method will get called again
@@ -233,11 +233,11 @@ bool OggAudioSource::jobFunc()
 
 void OggAudioSource::updateStreaming(float targetTime)
 {
-	mAudioBuffer.lock();
+	// Don't lock the audio buffer here, as this can include reading from a file, and would block audio output in the meantime
+	//  -> The Ogg loader locks it where needed, i.e. when adding data
 	while (mAudioBuffer.getLengthInSec() < targetTime)
 	{
 		if (!mOggLoader->updateStreaming())
 			break;
 	}
-	mAudioBuffer.unlock();
 }

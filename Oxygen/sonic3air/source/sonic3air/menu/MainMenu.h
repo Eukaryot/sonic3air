@@ -39,6 +39,7 @@ private:
 		FADE_TO_TITLESCREEN,
 		FADE_TO_DATASELECT,
 		FADE_TO_ACTSELECT,
+		FADE_TO_DEBUGSTAGE,
 		FADE_TO_SUBMENU,
 		FADE_TO_EXIT
 	};
@@ -59,4 +60,5 @@ private:
 	GameMenuEntries mMenuEntries;
 
 	State mState = State::INACTIVE;
+	uint8 mDebugStageCharacters = 0;
 };

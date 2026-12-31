@@ -118,7 +118,7 @@ void ChipWritesAudioSource::progressInternal(float precacheTime)
 	mPrecacheTime = precacheTime;
 
 	// Update job priority
-	setJobPriority(mPrecacheTime - mAudioBuffer.getLengthInSec());
+	setJobPriority(calculateJobPriority(mPrecacheTime));
 
 	if (Configuration::instance().mAudio.mUseAudioThreading)
 	{
@@ -197,7 +197,7 @@ bool ChipWritesAudioSource::jobFunc()
 	}
 
 	// Update job priority
-	setJobPriority(mPrecacheTime - mAudioBuffer.getLengthInSec());
+	setJobPriority(calculateJobPriority(mPrecacheTime));
 	SDL_UnlockMutex(mMutex);
 
 	// Keep going with this job, i.e. this method will get called again

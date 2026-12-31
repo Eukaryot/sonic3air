@@ -13,6 +13,12 @@
 
 #include <thread>
 
+#ifdef PLATFORM_VITA
+	#include "oxygen/drawing/gxm/GxmDevice.h"
+	#include <psp2/message_dialog.h>
+	#include <psp2/kernel/threadmgr.h>
+#endif
+
 #ifdef PLATFORM_WINDOWS
 	#include <CleanWindowsInclude.h>
 	#include <shlobj.h>		// For "SHGetKnownFolderPath"
@@ -422,6 +428,80 @@ std::string PlatformFunctions::getCompactSystemTimeString()
 	return buf;
 }
 
+#ifdef PLATFORM_VITA
+namespace
+{
+	const SceUID gMainThreadId = sceKernelGetThreadId();	// Static initialization happens on the main thread
+
+	// SDL's message box brings its own rendering, which does not work together with the sceGXM renderer: The screen would stay black and the game would hang
+	//  -> So use the system dialog directly, and let the sceGXM renderer present it
+	//  -> Returns false if that's not possible, otherwise the index of the pressed button gets written
+	bool showVitaDialog(int numButtons, const std::string& caption, const std::string& text, int& outButtonIndex)
+	{
+		if (!GxmDevice::isActive())
+			return false;
+
+		// Rendering is only possible in the main thread; the message was already written to the log, so there's nothing more to do otherwise
+		if (sceKernelGetThreadId() != gMainThreadId)
+			return true;
+
+		// The system only supports up to 511 bytes of text
+		std::string message = caption + "\n\n" + text;
+		if (message.length() > 500)
+		{
+			size_t length = 500;
+			while (length > 0 && ((uint8)message[length] & 0xc0) == 0x80)	// Don't cut inside a UTF-8 character
+				--length;
+			message = message.substr(0, length) + "...";
+		}
+
+		SceMsgDialogButtonsParam buttonsParam;
+		memset(&buttonsParam, 0, sizeof(buttonsParam));
+		buttonsParam.msg1 = "Yes";
+		buttonsParam.msg2 = "No";
+		buttonsParam.msg3 = "Cancel";
+
+		SceMsgDialogUserMessageParam messageParam;
+		memset(&messageParam, 0, sizeof(messageParam));
+		messageParam.msg = (const SceChar8*)message.c_str();
+		messageParam.buttonType = (numButtons <= 1) ? SCE_MSG_DIALOG_BUTTON_TYPE_OK : (numButtons == 2) ? SCE_MSG_DIALOG_BUTTON_TYPE_OK_CANCEL : SCE_MSG_DIALOG_BUTTON_TYPE_3BUTTONS;
+		messageParam.buttonParam = (numButtons >= 3) ? &buttonsParam : nullptr;
+
+		SceMsgDialogParam param;
+		sceMsgDialogParamInit(&param);
+		param.mode = SCE_MSG_DIALOG_MODE_USER_MSG;
+		param.userMsgParam = &messageParam;
+		const int initResult = sceMsgDialogInit(&param);
+		if (initResult < 0)
+		{
+			// Possibly there's another system dialog open already
+			RMX_LOG_INFO("Could not show message dialog: " << rmx::hexString((uint32)initResult, 8));
+			return true;
+		}
+
+		while (sceMsgDialogGetStatus() == SCE_COMMON_DIALOG_STATUS_RUNNING)
+		{
+			GxmDevice::instance().present();
+		}
+
+		SceMsgDialogResult result;
+		memset(&result, 0, sizeof(result));
+		sceMsgDialogGetResult(&result);
+		sceMsgDialogTerm();
+
+		if (result.result != SCE_COMMON_DIALOG_RESULT_OK)
+			outButtonIndex = numButtons - 1;
+		else if (numButtons == 2)
+			outButtonIndex = (result.buttonId == SCE_MSG_DIALOG_BUTTON_ID_OK) ? 0 : 1;
+		else if (numButtons >= 3)
+			outButtonIndex = (result.buttonId == SCE_MSG_DIALOG_BUTTON_ID_BUTTON1) ? 0 : (result.buttonId == SCE_MSG_DIALOG_BUTTON_ID_BUTTON2) ? 1 : 2;
+		else
+			outButtonIndex = 0;
+		return true;
+	}
+}
+#endif
+
 void PlatformFunctions::showMessageBox(const std::string& caption, const std::string& text)
 {
 #ifdef PLATFORM_WINDOWS
@@ -429,6 +509,12 @@ void PlatformFunctions::showMessageBox(const std::string& caption, const std::st
 	MessageBoxA((HWND)FTX::Video->getNativeWindowHandle(), text.c_str(), caption.c_str(), MB_OK | MB_ICONEXCLAMATION);
 
 #else
+
+#ifdef PLATFORM_VITA
+	int buttonIndex = 0;
+	if (showVitaDialog(1, caption, text, buttonIndex))
+		return;
+#endif
 
 	// A more platform-independent version provided by SDL; should be used as a fallback if there's nothing better
 	SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, caption.c_str(), text.c_str(), nullptr);
@@ -467,6 +553,15 @@ PlatformFunctions::DialogResult PlatformFunctions::showDialogBox(rmx::ErrorSever
 	return DialogResult::OK;
 
 #else
+
+#ifdef PLATFORM_VITA
+	{
+		const int numVitaButtons = (dialogButtons == DialogButtons::OK) ? 1 : (dialogButtons == DialogButtons::OK_CANCEL) ? 2 : 3;
+		int buttonIndex = numVitaButtons - 1;
+		if (showVitaDialog(numVitaButtons, caption, text, buttonIndex))
+			return (buttonIndex == 0) ? DialogResult::OK : (buttonIndex == 1 && numVitaButtons == 3) ? DialogResult::NO : DialogResult::CANCEL;
+	}
+#endif
 
 	// A more platform-independent version provided by SDL
 	//  -> Should be used as a fallback if there's nothing better

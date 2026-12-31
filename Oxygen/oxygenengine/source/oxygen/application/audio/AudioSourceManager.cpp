@@ -104,8 +104,7 @@ void AudioSourceManager::updateStreaming(float currentTime)
 			// Otherwise update streaming
 			if (audioSource->isStreaming())
 			{
-				const float precacheTime = audioSource->needsMinimalLag() ? 0.1f : 0.25f;
-				audioSource->progress(audioSource->getReadTime() + precacheTime);
+				audioSource->progress(audioSource->getReadTime() + audioSource->getPreferredPrecacheTime());
 			}
 		}
 	}

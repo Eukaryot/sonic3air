@@ -14,6 +14,8 @@
 #include "oxygen/application/Configuration.h"
 #include "oxygen/application/GameProfile.h"
 #include "oxygen/application/audio/AudioOutBase.h"
+#include "oxygen/drawing/gxm/GxmDrawer.h"
+#include "oxygen/drawing/gxm/GxmDevice.h"
 #include "oxygen/drawing/opengl/OpenGLDrawer.h"
 #include "oxygen/drawing/software/SoftwareDrawer.h"
 #include "oxygen/file/PackedFileProvider.h"
@@ -172,6 +174,11 @@ void EngineMain::switchToRenderMethod(Configuration::RenderMethod newRenderMetho
 
 void EngineMain::setVSyncMode(Configuration::FrameSyncType frameSyncMode)
 {
+#if defined(PLATFORM_VITA)
+	if (GxmDevice::isActive())
+		return;		// Always using V-Sync
+#endif
+
 	Configuration& config = Configuration::instance();
 	if ((config.mRenderMethod == Configuration::RenderMethod::OPENGL_FULL) || (config.mRenderMethod == Configuration::RenderMethod::OPENGL_SOFT))
 	{
@@ -504,8 +511,7 @@ bool EngineMain::initConfigAndSettings()
 	config.mWindowMode = Configuration::WindowMode::FULLSCREEN_EXCLUSIVE;
 #endif
 
-	RMX_LOG_INFO(((config.mRenderMethod == Configuration::RenderMethod::SOFTWARE) ? "Using pure software renderer" :
-				  (config.mRenderMethod == Configuration::RenderMethod::OPENGL_SOFT) ? "Using opengl-soft renderer" : "Using opengl-full renderer"));
+	RMX_LOG_INFO("Using " << Configuration::getRenderMethodName(config.mRenderMethod) << " renderer");
 	return true;
 }
 
@@ -668,7 +674,12 @@ bool EngineMain::createWindow()
 	Configuration& config = Configuration::instance();
 	const EngineDelegateInterface::AppMetaData& appMetaData = mDelegate.getAppMetaData();
 
-	const bool useOpenGL = (config.mRenderMethod == Configuration::RenderMethod::OPENGL_FULL) || (config.mRenderMethod == Configuration::RenderMethod::OPENGL_SOFT);
+#if defined(PLATFORM_VITA)
+	const bool useGxm = GxmDevice::isActive();
+#else
+	const bool useGxm = false;
+#endif
+	const bool useOpenGL = !useGxm && ((config.mRenderMethod == Configuration::RenderMethod::OPENGL_FULL) || (config.mRenderMethod == Configuration::RenderMethod::OPENGL_SOFT));
 
 	// Setup video config
 	rmx::VideoConfig videoConfig(config.mWindowMode != Configuration::WindowMode::WINDOWED, config.mWindowSize.x, config.mWindowSize.y, appMetaData.mTitle.c_str());
@@ -836,6 +847,14 @@ bool EngineMain::createWindow()
 	}
 
 	// Create drawer depending on render method
+#if defined(PLATFORM_VITA)
+	if (useGxm)
+	{
+		RMX_LOG_INFO("Using sceGXM drawer");
+		mDrawer.createDrawer<GxmDrawer>();
+	}
+	else
+#endif
 #ifdef RMX_WITH_OPENGL_SUPPORT
 	if (config.mRenderMethod >= Configuration::RenderMethod::OPENGL_SOFT)
 	{

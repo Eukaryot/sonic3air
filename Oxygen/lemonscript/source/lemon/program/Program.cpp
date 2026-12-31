@@ -145,6 +145,20 @@ namespace lemon
 		return (it == mFunctionsByName.end()) ? EMPTY_FUNCTIONS : it->second;
 	}
 
+	const NativeFunction* Program::getNativeReplacement(uint64 nameAndSignatureHash) const
+	{
+		const auto it = mNativeReplacements.find(nameAndSignatureHash);
+		if (it == mNativeReplacements.end())
+			return nullptr;
+
+		for (uint64 nameHash : it->second.mInvolvedFunctions)
+		{
+			if (getFunctionsByName(nameHash).size() != 1)
+				return nullptr;
+		}
+		return it->second.mNativeFunction;
+	}
+
 	const Function* Program::resolveCallableFunctionAddress(uint32 address) const
 	{
 		const auto it = mCallableFunctionsByAddress.find(address);

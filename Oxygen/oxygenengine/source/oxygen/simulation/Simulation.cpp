@@ -8,6 +8,7 @@
 
 #include "oxygen/pch.h"
 #include "oxygen/simulation/Simulation.h"
+#include "oxygen/helper/StageTest.h"
 #include "oxygen/simulation/CodeExec.h"
 #include "oxygen/simulation/EmulatorInterface.h"
 #include "oxygen/simulation/GameRecorder.h"
@@ -295,6 +296,12 @@ void Simulation::update(float timeElapsed)
 		mCurrentTargetFrame = roundToDouble(mCurrentTargetFrame + 1.0);
 	}
 
+#if defined(PLATFORM_VITA)
+	// In stage tests, there's always exactly one simulation frame per rendered frame
+	if (StageTest::instance().isActive())
+		mCurrentTargetFrame = (double)(mFrameNumber + 1);
+#endif
+
 	const bool useFrameInterpolation = (Configuration::instance().mFrameSync == Configuration::FrameSyncType::FRAME_INTERPOLATION);
 	const uint32 requiredFrameNumber = useFrameInterpolation ? (uint32)std::ceil(mCurrentTargetFrame) : (uint32)roundToInt(mCurrentTargetFrame);
 
@@ -421,6 +428,11 @@ bool Simulation::generateFrame()
 				controlsIn.injectInputs(inputState.mInputFlags);
 			}
 		}
+
+	#if defined(PLATFORM_VITA)
+		if (StageTest::instance().isActive())
+			controlsIn.injectInput(0, StageTest::instance().getInput());
+	#endif
 
 		// Update input state
 		{

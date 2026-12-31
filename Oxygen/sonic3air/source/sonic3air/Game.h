@@ -63,6 +63,7 @@ public:
 	void startIntoCompetitionMode();
 	void startIntoBlueSphere();
 	void startIntoLevelSelect();
+	void startIntoStage(uint16 stageCode, uint8 characters);	// For debugging; stage code is either zone and act, or 0x4000..0x4006 for the S3 special stages, 0x4100..0x4106 for the S&K special stages
 	void startIntoMainMenuBG();
 
 	void onPreUpdateFrame();
@@ -122,6 +123,7 @@ private:
 
 	void changePlanePatternRectAtex(uint16 px, uint16 py, uint16 width, uint16 height, uint8 planeIndex, uint8 atex);
 
+	void preloadBlueSpheresGroundSprites();
 	void setupBlueSpheresGroundSprites();
 	void writeBlueSpheresData(uint32 targetAddress, uint32 sourceAddress, uint16 px, uint16 py, uint8 rotation);
 

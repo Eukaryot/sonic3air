@@ -21,7 +21,7 @@ public:
 			uint8 mPixels[64] = { 0 };
 		};
 		Pattern mFlipVariation[4];
-		uint8 mOriginalDataBackup[32];
+		alignas(8) uint8 mOriginalDataBackup[32];	// Alignment is needed for the 64-bit accesses in "PatternManager::refresh"
 		mutable uint8 mLastUsedAtex = 0;	// Only for debug output
 	};
 

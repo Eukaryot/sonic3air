@@ -12,6 +12,7 @@
 #include "oxygen/rendering/Geometry.h"
 
 class Renderer;
+class GxmRenderer;
 class OpenGLRenderer;
 class SoftwareRenderer;
 class RenderParts;
@@ -95,6 +96,9 @@ private:
 private:
 	Renderer* mActiveRenderer = nullptr;
 	SoftwareRenderer* mSoftwareRenderer = nullptr;
+#if defined(PLATFORM_VITA)
+	GxmRenderer* mGxmRenderer = nullptr;
+#endif
 #ifdef RMX_WITH_OPENGL_SUPPORT
 	OpenGLRenderer* mOpenGLRenderer = nullptr;
 #endif

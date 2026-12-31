@@ -50,6 +50,10 @@ public:
 	void shutdown();
 	void progress(float precacheTime);
 
+	// How many seconds of audio should be available in advance
+	float getMinimumPrecacheTime() const;		// Gets loaded with high priority
+	float getPreferredPrecacheTime() const;		// Gets loaded whenever there's nothing more urgent to do
+
 	void setLastUsedTimestamp(float timestamp)  { mLastUsedTimestamp = timestamp; }
 	virtual bool checkForUnload(float timestamp);
 
@@ -69,6 +73,8 @@ protected:
 	virtual void resetInternal() = 0;
 	virtual State startupInternal() = 0;
 	virtual void progressInternal(float targetTime) = 0;
+
+	float calculateJobPriority(float precacheTime) const;
 
 protected:
 	AudioSourceType mAudioSourceType = AudioSourceType::UNDEFINED;

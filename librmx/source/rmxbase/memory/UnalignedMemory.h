@@ -11,13 +11,21 @@
 
 #include "rmxbase/base/Types.h"
 
-#if defined(PLATFORM_VITA)
-	#include <psp2/kernel/clib.h>
-#endif
+
+
+#include <cstring>
 
 
 namespace rmx
 {
+	// Write to a memory address without any alignment requirements
+	//  -> A direct write through a casted pointer is not safe on ARM, where the compiler may use instructions that don't support misaligned addresses
+	template<typename T>
+	FORCE_INLINE void writeMemoryUnaligned(void* pointer, T value)
+	{
+		memcpy(pointer, &value, sizeof(T));
+	}
+
 #if !defined(__vita__)
 	template<typename T>
 	T readMemoryUnaligned(const void* pointer) { return *(T*)pointer; }
@@ -25,19 +33,20 @@ namespace rmx
 	template<typename T>
 	T readMemoryUnalignedSwapped(const void* pointer) { return swapBytes<T>(*(T*)pointer); }
 #else
+	// With a fixed size, the compiler turns memcpy into plain unaligned load instructions (supported by the Cortex-A9), without any function call
 	template<typename T>
-	T readMemoryUnaligned(const void* pointer)
+	FORCE_INLINE T readMemoryUnaligned(const void* pointer)
 	{
 		T val;
-		sceClibMemcpy(&val, pointer, sizeof(T));
+		memcpy(&val, pointer, sizeof(T));
 		return val;
 	}
 
 	template<typename T>
-	T readMemoryUnalignedSwapped(const void* pointer)
+	FORCE_INLINE T readMemoryUnalignedSwapped(const void* pointer)
 	{
 		T val;
-		sceClibMemcpy(&val, pointer, sizeof(T));
+		memcpy(&val, pointer, sizeof(T));
 		return swapBytes<T>(val);
 	}
 #endif

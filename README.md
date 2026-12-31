@@ -1,3 +1,23 @@
+# Sonic 3 A.I.R. - PlayStation Vita port (beta-3)
+
+An unofficial version of Sonic 3 A.I.R. for PlayStation Vita, with a native sceGXM renderer. It continues the [original Vita port](https://github.com/v-atamanenko/sonic3air), whose last release was beta-2.
+
+- **Native sceGXM renderer** instead of vitaGL
+- **Screen filters:** Pixel, xBRZ and HQx (2x, 3x, 4x), plus background blur
+- **Performance:** all stages averaged 60 FPS in automated tests on one real Vita, using xBRZ and full background blur
+- **Up to date** with Sonic 3 A.I.R. 26.08.15.0
+- **Debug stage menu** to start any stage directly (optional)
+
+**[Download](https://github.com/OtterGamingGH/sonic3air/releases)** | **[Installation, known limits and credits](README-VITA.md)** | **[How to build](Oxygen/sonic3air/build/_vita/howtobuild.md)**
+
+You need your own, legally obtained Sonic 3 & Knuckles ROM. It is not included.
+
+This is a test version, so please report problems with it here and not to the original developers.
+
+---
+
+*The original README of Sonic 3 A.I.R. follows:*
+
 # Sonic 3 A.I.R.
 
 Source code incl. dependencies for "Sonic 3 - Angel Island Revisited", a fan-made remaster of Sonic 3 & Knuckles.

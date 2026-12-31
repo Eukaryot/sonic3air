@@ -14,6 +14,7 @@
 #include "oxygen/helper/Logging.h"
 #include "oxygen/rendering/Geometry.h"
 #include "oxygen/rendering/RenderResources.h"
+#include "oxygen/rendering/gxm/GxmRenderer.h"
 #include "oxygen/rendering/opengl/OpenGLRenderer.h"
 #include "oxygen/rendering/software/SoftwareRenderer.h"
 #include "oxygen/rendering/parts/RenderParts.h"
@@ -21,6 +22,7 @@
 #include "oxygen/simulation/EmulatorInterface.h"
 #include "oxygen/simulation/LogDisplay.h"
 #include "oxygen/simulation/Simulation.h"
+#include "oxygen/helper/StageTest.h"
 
 
 VideoOut::VideoOut() :
@@ -34,6 +36,9 @@ VideoOut::~VideoOut()
 	delete mRenderParts;
 	delete &mRenderResources;
 	delete mSoftwareRenderer;
+#if defined(PLATFORM_VITA)
+	delete mGxmRenderer;
+#endif
 #ifdef RMX_WITH_OPENGL_SUPPORT
 	delete mOpenGLRenderer;
 #endif
@@ -85,6 +90,9 @@ void VideoOut::createRenderer(bool reset)
 void VideoOut::destroyRenderer()
 {
 	SAFE_DELETE(mSoftwareRenderer);
+#if defined(PLATFORM_VITA)
+	SAFE_DELETE(mGxmRenderer);
+#endif
 #ifdef RMX_WITH_OPENGL_SUPPORT
 	SAFE_DELETE(mOpenGLRenderer);
 #endif
@@ -92,6 +100,19 @@ void VideoOut::destroyRenderer()
 
 void VideoOut::setActiveRenderer(bool useOpenGLRenderer, bool reset)
 {
+#if defined(PLATFORM_VITA)
+	if (useOpenGLRenderer && GxmDevice::isActive())
+	{
+		if (nullptr == mGxmRenderer)
+		{
+			RMX_LOG_INFO("VideoOut: Creating sceGXM renderer");
+			mGxmRenderer = new GxmRenderer(*mRenderParts, mGameScreenTexture);
+			mGxmRenderer->initialize();
+		}
+		mActiveRenderer = mGxmRenderer;
+	}
+	else
+#endif
 #ifdef RMX_WITH_OPENGL_SUPPORT
 	if (useOpenGLRenderer)
 	{
@@ -224,6 +245,13 @@ bool VideoOut::updateGameScreen()
 
 void VideoOut::blurGameScreen()
 {
+#if defined(PLATFORM_VITA)
+	if (nullptr != mGxmRenderer && mActiveRenderer == mGxmRenderer)
+	{
+		mGxmRenderer->blurGameScreen();
+		return;
+	}
+#endif
 #ifdef RMX_WITH_OPENGL_SUPPORT
 	if (mActiveRenderer == mOpenGLRenderer)
 	{
@@ -499,6 +527,11 @@ void VideoOut::renderGameScreen()
 
 	// Render them
 	mActiveRenderer->renderGameScreen(mGeometries);
+
+#if defined(PLATFORM_VITA)
+	if (nullptr != mGxmRenderer && mActiveRenderer == mGxmRenderer && StageTest::instance().isActive())
+		StageTest::instance().onFrameRendered(*mRenderParts, mGeometries, mGameScreenTexture, *mGxmRenderer);
+#endif
 }
 
 void VideoOut::preRefreshDebugging()

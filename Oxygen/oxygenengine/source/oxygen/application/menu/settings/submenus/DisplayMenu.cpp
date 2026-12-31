@@ -18,10 +18,25 @@ void DisplayMenu::init()
 	const Vec2i buttonSize(300, 16);
 	loui::FontWrapper& font = SharedFonts::oxyFontSmallShadow;
 
+#if defined(PLATFORM_VITA)
+	if (Configuration::getHighestSupportedRenderMethod() >= Configuration::RenderMethod::OPENGL_FULL)
+	{
+		mRendererSelection
+			.addOption("sceGXM Software",		Configuration::RenderMethod::OPENGL_SOFT)
+			.addOption("sceGXM Hardware",		Configuration::RenderMethod::OPENGL_FULL);
+	}
+	else
+	{
+		mRendererSelection
+			.addOption("vitaGL Software",		Configuration::RenderMethod::OPENGL_SOFT);
+	}
+#else
 	mRendererSelection
 		.addOption("Fail-Safe / Pure Software",	Configuration::RenderMethod::SOFTWARE)
 		.addOption("OpenGL Software",			Configuration::RenderMethod::OPENGL_SOFT)
-		.addOption("OpenGL Hardware",			Configuration::RenderMethod::OPENGL_FULL)
+		.addOption("OpenGL Hardware",			Configuration::RenderMethod::OPENGL_FULL);
+#endif
+	mRendererSelection
 		.init("Renderer", font, buttonSize);
 	addChildWidget(mRendererSelection);
 

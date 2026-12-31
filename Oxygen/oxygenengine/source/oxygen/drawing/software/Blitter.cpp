@@ -19,6 +19,12 @@ namespace
 		return (int)(x + ((x >= 0.0f) ? 0.5f : -0.5f));
 	}
 
+	FORCE_INLINE int roundDown(float value)
+	{
+		// Just casting to int would round towards zero, so that pixels directly outside of a sprite get treated as if they were still inside
+		return (value >= 0.0f) ? (int)value : -1;	// Exact value does not matter for negative numbers
+	}
+
 	void getTransformedLineRange(int& minX, int& maxX, int iy, int width, Vec2i offset, Recti spriteRect, const float* transform)
 	{
 		// Output pixels to render in the given line
@@ -33,6 +39,11 @@ namespace
 				x1 = offset.x + roundToIntFast((A) / transform[0]);
 				x2 = offset.x + roundToIntFast((A + spriteRect.width) / transform[0]);
 			}
+			else if (dy * transform[1] < (float)spriteRect.x || dy * transform[1] >= (float)(spriteRect.x + spriteRect.width))
+			{
+				// The whole line is outside of the sprite
+				x1 = 0;
+			}
 			minX = std::min(x1, x2);
 			maxX = std::max(x1, x2);
 		}
@@ -44,6 +55,11 @@ namespace
 				const float A = -dy * transform[3] + spriteRect.y;
 				x1 = offset.x + roundToIntFast((A) / transform[2]);
 				x2 = offset.x + roundToIntFast((A + spriteRect.height) / transform[2]);
+			}
+			else if (dy * transform[3] < (float)spriteRect.y || dy * transform[3] >= (float)(spriteRect.y + spriteRect.height))
+			{
+				// The whole line is outside of the sprite
+				x1 = 0;
 			}
 			const int minX2 = std::min(x1, x2);
 			const int maxX2 = std::max(x1, x2);
@@ -277,7 +293,7 @@ BitmapViewMutable<uint32> Blitter::makeTempBitmapAsTransformedCopy(Recti outputB
 				uint32* dst = result.getPixelPointer(0, iy);
 				for (int ix = 0; ix < outputBoundingBox.width; ++ix)
 				{
-					*dst = BlitterHelper::pointSampling(sprite.mBitmapView, (int)localX, (int)localY);
+					*dst = BlitterHelper::pointSampling(sprite.mBitmapView, roundDown(localX), roundDown(localY));
 					++dst;
 					localX += advanceX;
 					localY += advanceY;
@@ -334,7 +350,7 @@ BitmapViewMutable<uint32> Blitter::makeTempBitmapAsTransformedCopy(Recti outputB
 				uint32* dst = result.getPixelPointer(0, iy);
 				for (int ix = 0; ix < outputBoundingBox.width; ++ix)
 				{
-					*dst = BlitterHelper::pointSampling(sprite.mBitmapView, palette, (int)localX, (int)localY);
+					*dst = BlitterHelper::pointSampling(sprite.mBitmapView, palette, roundDown(localX), roundDown(localY));
 					++dst;
 					localX += advanceX;
 					localY += advanceY;

@@ -8,6 +8,7 @@
 
 #include "oxygen/pch.h"
 #include "oxygen/helper/Profiling.h"
+#include "oxygen/helper/StageTest.h"
 
 
 namespace profiling
@@ -27,6 +28,86 @@ namespace profiling
 }
 
 using namespace profiling;
+
+
+#if defined(PLATFORM_VITA)
+namespace
+{
+	// Writes one line of frame timings per 60 frames to "perflog.csv", if a file "perflog.enable" exists in the game directory
+	void writePerformanceLog(int numSimulationFrames)
+	{
+		if (StageTest::instance().isActive())
+		{
+			double times[4] = { mAllRegions[0]->mFrameTimes.back().mInclusiveTime, 0.0, 0.0, 0.0 };		// Total, frame sync, simulation, rendering
+			for (const Profiling::Region* region : mAllRegions)
+			{
+				const int index = (region->mName == "Frame Sync") ? 1 : (region->mName == "Simulation") ? 2 : (region->mName == "Rendering") ? 3 : 0;
+				if (index > 0)
+					times[index] = region->mFrameTimes.back().mInclusiveTime;
+			}
+			StageTest::instance().onFrameFinished(times[0], times[0] - times[1], times[2], times[3]);
+		}
+
+		static const bool enabled = FTX::FileSystem->exists(L"ux0:data/sonic3air/perflog.enable");
+		if (!enabled)
+			return;
+
+		constexpr int NUM_FRAMES = 60;
+		constexpr int NUM_REGIONS = 8;
+		static double sumTimes[NUM_REGIONS] = { 0.0 };
+		static double maxTimes[NUM_REGIONS] = { 0.0 };
+		static double sumWork = 0.0;
+		static double maxWork = 0.0;
+		static int numSlowFrames = 0;
+		static int numSimFrames = 0;
+		static int numFrames = 0;
+		static int lineNumber = 0;
+
+		const int numRegions = std::min<int>((int)mAllRegions.size(), NUM_REGIONS);
+		double work = mAllRegions[0]->mFrameTimes.back().mInclusiveTime;
+		for (int i = 0; i < numRegions; ++i)
+		{
+			const double time = mAllRegions[i]->mFrameTimes.back().mInclusiveTime;
+			sumTimes[i] += time;
+			maxTimes[i] = std::max(maxTimes[i], time);
+			if (mAllRegions[i]->mName == "Frame Sync")
+				work -= time;
+		}
+		sumWork += work;
+		maxWork = std::max(maxWork, work);
+		if (work > 1.0 / 60.0)
+			++numSlowFrames;
+		numSimFrames += numSimulationFrames;
+
+		++numFrames;
+		if (numFrames < NUM_FRAMES)
+			return;
+
+		FILE* file = fopen("ux0:data/sonic3air/perflog.csv", (lineNumber == 0) ? "w" : "a");
+		if (nullptr != file)
+		{
+			if (lineNumber == 0)
+			{
+				fprintf(file, "line,fps,simframes,slow,work_avg,work_max");
+				for (int i = 0; i < numRegions; ++i)
+					fprintf(file, ",%s_avg,%s_max", mAllRegions[i]->mName.c_str(), mAllRegions[i]->mName.c_str());
+				fprintf(file, "\n");
+			}
+			fprintf(file, "%d,%.1f,%d,%d,%.2f,%.2f", lineNumber, numFrames / std::max(sumTimes[0], 0.001), numSimFrames, numSlowFrames, sumWork * 1000.0 / numFrames, maxWork * 1000.0);
+			for (int i = 0; i < numRegions; ++i)
+				fprintf(file, ",%.2f,%.2f", sumTimes[i] * 1000.0 / numFrames, maxTimes[i] * 1000.0);
+			fprintf(file, "\n");
+			fclose(file);
+		}
+		++lineNumber;
+
+		for (int i = 0; i < NUM_REGIONS; ++i)
+			sumTimes[i] = maxTimes[i] = 0.0;
+		sumWork = maxWork = 0.0;
+		numSlowFrames = numSimFrames = numFrames = 0;
+	}
+}
+#endif
 
 
 void Profiling::startup()
@@ -118,6 +199,10 @@ void Profiling::nextFrame(int simulationFrameNumber)
 	data.mSimulationFrameNumber = simulationFrameNumber;
 	data.mNumSimulationFrames = simulationFrameNumber - oldData.mSimulationFrameNumber;
 	mAdditionalData.mAccumulatedSimulationFrames += data.mNumSimulationFrames;
+
+#if defined(PLATFORM_VITA)
+	writePerformanceLog(data.mNumSimulationFrames);
+#endif
 
 	++mAccumulatedFrames;
 	if (mAccumulatedFrames >= 30 || mRootRegion.mAccumulatedTime >= 1.0)

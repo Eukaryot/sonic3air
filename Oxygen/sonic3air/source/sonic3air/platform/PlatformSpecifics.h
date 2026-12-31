@@ -13,4 +13,5 @@ class PlatformSpecifics
 {
 public:
 	static void platformStartup();
+	static void onAchievementUnlocked(uint32 achievementId);
 };
