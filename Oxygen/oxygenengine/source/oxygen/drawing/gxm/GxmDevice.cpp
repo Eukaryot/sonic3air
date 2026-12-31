@@ -36,7 +36,8 @@ namespace
 	constexpr uint32 MAIN_POOL_SIZE = 4 * 1024 * 1024;		// The game's heap already uses up most of the main memory
 	constexpr int NUM_BLEND_MODES = 16;
 
-	const char* SHADER_CACHE_DIR = "ux0:data/sonic3air/shadercache";
+	const char* SHADER_PACKAGE_DIR = "app0:shaders";							// Precompiled shaders inside the VPK, see "update-shaders.sh"
+	const char* SHADER_CACHE_DIR = "ux0:data/sonic3air/shadercache";		// Only used for shaders missing there, i.e. during development
 
 	struct DisplayData
 	{
@@ -323,6 +324,22 @@ struct GxmDevice::Internal
 		mPendingTargets.resize(count);
 	}
 
+	SceGxmProgram* loadProgram(const char* filename)
+	{
+		const SceUID file = sceIoOpen(filename, SCE_O_RDONLY, 0);
+		if (file < 0)
+			return nullptr;
+		const int size = (int)sceIoLseek32(file, 0, SCE_SEEK_END);
+		sceIoLseek32(file, 0, SCE_SEEK_SET);
+		SceGxmProgram* program = (size > 0) ? (SceGxmProgram*)memalign(16, size) : nullptr;
+		const bool success = (nullptr != program && sceIoRead(file, program, size) == size && sceGxmProgramCheck(program) >= 0);
+		sceIoClose(file);
+		if (success)
+			return program;
+		free(program);
+		return nullptr;
+	}
+
 	SceGxmProgram* compile(const std::string& originalSource, bool isVertexShader, const char* name)
 	{
 		// For debugging: Shader source can be overridden by a file
@@ -343,21 +360,15 @@ struct GxmDevice::Internal
 			}
 		}
 
-		// Try to load from cache first
+		// The file name includes a hash of the source, so outdated files are never used
 		char filename[128];
 		const uint64 hash = rmx::getMurmur2_64((const uint8*)source.data(), source.size());
-		snprintf(filename, sizeof(filename), "%s/%s_%08x%08x.gxp", SHADER_CACHE_DIR, name, (unsigned int)(hash >> 32), (unsigned int)hash);
-		SceUID file = sceIoOpen(filename, SCE_O_RDONLY, 0);
-		if (file >= 0)
+		for (const char* directory : { SHADER_PACKAGE_DIR, SHADER_CACHE_DIR })
 		{
-			const int size = (int)sceIoLseek32(file, 0, SCE_SEEK_END);
-			sceIoLseek32(file, 0, SCE_SEEK_SET);
-			SceGxmProgram* program = (size > 0) ? (SceGxmProgram*)memalign(16, size) : nullptr;
-			const bool success = (nullptr != program && sceIoRead(file, program, size) == size && sceGxmProgramCheck(program) >= 0);
-			sceIoClose(file);
-			if (success)
+			snprintf(filename, sizeof(filename), "%s/%s_%08x%08x.gxp", directory, name, (unsigned int)(hash >> 32), (unsigned int)hash);
+			SceGxmProgram* program = loadProgram(filename);
+			if (nullptr != program)
 				return program;
-			free(program);
 		}
 
 		if (!mCompilerStarted)
@@ -393,7 +404,7 @@ struct GxmDevice::Internal
 		RMX_LOG_INFO("GXM: Compiled shader '" << name << "' (" << size << " bytes)");
 
 		sceIoMkdir(SHADER_CACHE_DIR, 0777);
-		file = sceIoOpen(filename, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
+		const SceUID file = sceIoOpen(filename, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0777);
 		if (file >= 0)
 		{
 			sceIoWrite(file, program, size);
@@ -428,6 +439,7 @@ struct GxmDevice::Internal
 				case Shader::BLUR:					name = "blur";				source = gxmshaders::BLUR;  break;
 				case Shader::UPSCALE_SOFT:			name = "upscale_soft";		source = gxmshaders::UPSCALE_SOFT;  break;
 				case Shader::UPSCALE_SCANLINES:		name = "upscale_scanlines";	source = std::string("#define SCANLINES\n") + gxmshaders::UPSCALE_SOFT;  break;
+				case Shader::UPSCALE_SHARP_SCANLINES:	name = "upscale_sharp_scanlines";  source = gxmshaders::UPSCALE_SHARP_SCANLINES;  break;
 				case Shader::UPSCALE_XBRZ_COLORS:	name = "xbrz_colors";		source = gxmshaders::UPSCALE_XBRZ_COLORS;  break;
 				case Shader::UPSCALE_XBRZ_MAP:		name = "xbrz_map";			source = gxmshaders::UPSCALE_XBRZ_MAP;  break;
 				case Shader::UPSCALE_XBRZ_CORNERS:	name = "xbrz_corners";		source = gxmshaders::UPSCALE_XBRZ_CORNERS;  break;
@@ -677,7 +689,16 @@ void GxmDevice::preloadShaders()
 {
 	for (int shader = 0; shader < (int)Shader::_NUM; ++shader)
 	{
-		mInternal->getFragmentProgram((Shader)shader, (shader >= (int)Shader::BLUR) ? BlendMode::OPAQUE : BlendMode::ALPHA);
+		// Create the variants for all blend modes that can be used together with the shader
+		const bool isPlane = (shader >= (int)Shader::PLANE && shader <= (int)Shader::PLANE_VSCROLL_DISCARD);
+		for (int blendMode = 0; blendMode <= (int)BlendMode::MAXIMUM; ++blendMode)
+		{
+			if (shader >= (int)Shader::BLUR && blendMode != (int)BlendMode::OPAQUE)
+				continue;
+			if (isPlane && blendMode != (int)BlendMode::ONE_BIT)
+				continue;
+			mInternal->getFragmentProgram((Shader)shader, (BlendMode)blendMode);
+		}
 	}
 }
 

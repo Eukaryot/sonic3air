@@ -135,6 +135,17 @@ float4 main(float3 tex : TEXCOORD0) : COLOR
 }
 )";
 
+	// Same for the sharpest variant, where only the nearest pixel is needed; its position does not get calculated here, so that the GPU can fetch it in advance
+	static const char* UPSCALE_SHARP_SCANLINES = R"(
+uniform sampler2D tex0 : TEXUNIT0;
+uniform float4 params[2];
+half4 main(float3 tex : TEXCOORD0) : COLOR
+{
+	half factor = half(1.0 - abs(frac(tex.y * params[0].y) - 0.5) * params[1].y);
+	return half4(tex2D<half4>(tex0, tex.xy).rgb * factor, 1.0h);
+}
+)";
+
 	// HQx upscaler, in three passes
 	//  -> This is based on the "upscaler_hqx.shader", see there for copyright and license info
 	//  -> The original compares all colors again and again for each screen pixel; here, each pair of neighboring game pixels is compared only once

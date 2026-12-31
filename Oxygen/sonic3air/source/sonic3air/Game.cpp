@@ -84,6 +84,7 @@ void Game::startup(EmulatorInterface& emulatorInterface)
 
 	mPlayerProgress.load();
 	mBlueSpheresRendering.startup();
+	preloadBlueSpheresGroundSprites();
 	mGameClient.setupClient();
 	checkActiveModsUsedFeatures();
 
@@ -656,6 +657,7 @@ void Game::onActiveModsChanged()
 {
 	checkActiveModsUsedFeatures();
 	mDynamicSprites.updateSpriteRedirects();
+	preloadBlueSpheresGroundSprites();
 }
 
 bool Game::shouldPauseOnFocusLoss() const
@@ -1069,6 +1071,14 @@ bool Game::onTimeAttackFinish()
 void Game::changePlanePatternRectAtex(uint16 px, uint16 py, uint16 width, uint16 height, uint8 planeIndex, uint8 atex)
 {
 	s3air::changePlanePatternRectAtex(*mEmulatorInterface, px, py, width, height, planeIndex, atex);
+}
+
+void Game::preloadBlueSpheresGroundSprites()
+{
+#if defined(PLATFORM_VITA)
+	// Creating these sprites takes about 150 ms on the Vita, so do it before the first special stage starts
+	setupBlueSpheresGroundSprites();
+#endif
 }
 
 void Game::setupBlueSpheresGroundSprites()

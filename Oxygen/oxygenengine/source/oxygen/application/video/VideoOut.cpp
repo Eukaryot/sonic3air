@@ -530,7 +530,7 @@ void VideoOut::renderGameScreen()
 
 #if defined(PLATFORM_VITA)
 	if (nullptr != mGxmRenderer && mActiveRenderer == mGxmRenderer && StageTest::instance().isActive())
-		StageTest::instance().onFrameRendered(*mRenderParts, mGeometries, mGameScreenTexture);
+		StageTest::instance().onFrameRendered(*mRenderParts, mGeometries, mGameScreenTexture, *mGxmRenderer);
 #endif
 }
 

@@ -17,6 +17,7 @@ namespace lemon
 {
 	class MemoryAccessHandler;
 	class Module;
+	class NativeFunction;
 	class NativizedOpcodeProvider;
 	class ScriptFunction;
 	class StringLookup;
@@ -25,6 +26,16 @@ namespace lemon
 	{
 	public:
 		NativizedOpcodeProvider* mNativizedOpcodeProvider = nullptr;	// TODO: Is this even a good place for this?
+
+		// Native code that calls to a certain script function should use instead, for performance reasons
+		//  -> It only gets used as long as there's exactly one implementation of the script function itself, and of each of the other functions listed there,
+		//      i.e. not when a mod overloads one of them
+		struct NativeReplacement
+		{
+			const NativeFunction* mNativeFunction = nullptr;
+			std::vector<uint64> mInvolvedFunctions;		// Hashed function names, including the script function itself
+		};
+		std::unordered_map<uint64, NativeReplacement> mNativeReplacements;	// Key is the script function's hashed name + signature hash
 
 	public:
 		Program();
@@ -42,6 +53,7 @@ namespace lemon
 		const Function* getFunctionByID(uint32 id) const;
 		const Function* getFunctionBySignature(uint64 nameAndSignatureHash, size_t index = 0) const;
 		const std::vector<Function*>& getFunctionsByName(uint64 nameHash) const;
+		const NativeFunction* getNativeReplacement(uint64 nameAndSignatureHash) const;
 
 		// Callable function addresses
 		const Function* resolveCallableFunctionAddress(uint32 address) const;

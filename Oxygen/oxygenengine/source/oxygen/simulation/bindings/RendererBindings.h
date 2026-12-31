@@ -18,4 +18,7 @@ class RendererBindings
 {
 public:
 	static void registerBindings(lemon::Module& module);
+
+	// Same as "VDP.writeData32" in scripts
+	static void writeVDPData32(uint32 value);
 };

@@ -134,7 +134,7 @@ void GxmRenderer::renderGameScreen(const std::vector<Geometry*>& geometries)
 		if (geometry->getType() == Geometry::Type::SPRITE && geometry->as<SpriteGeometry>().mSpriteInfo.getType() == RenderItem::Type::SPRITE_MASK)
 		{
 			const renderitems::SpriteMaskInfo& mask = static_cast<const renderitems::SpriteMaskInfo&>(geometry->as<SpriteGeometry>().mSpriteInfo);
-			renderSpriteMask(Recti(mask.mPosition, mask.mSize), geometries, backdropColor);
+			renderSpriteMask(Recti(mask.mInterpolatedPosition, mask.mSize), geometries, backdropColor);
 			continue;
 		}
 		renderGeometry(*geometry);
@@ -478,7 +478,7 @@ void GxmRenderer::renderPlane(const PlaneGeometry& geometry)
 	const Vec2i playfieldSize = (planeIndex <= PlaneManager::PLANE_A) ? planeManager.getPlayfieldSizeInPixels() : Vec2i(512, 256);
 	const bool isPlaneW = (planeIndex == PlaneManager::PLANE_W);
 	const bool noRepeat = !isPlaneW && som.getHorizontalScrollNoRepeat(geometry.mScrollOffsets);
-	const bool useVScrollTexture = !isPlaneW && !noRepeat && som.getVerticalScrolling() && geometry.mScrollOffsets < 4;
+	const bool useVScrollTexture = !isPlaneW && som.getVerticalScrolling() && geometry.mScrollOffsets < 4;
 	const bool writeDepth = geometry.mPriorityFlag && !mIsRenderingToProcessingBuffer;
 
 	mDevice.setShader(useVScrollTexture ? (writeDepth ? GxmDevice::Shader::PLANE_VSCROLL_DISCARD : GxmDevice::Shader::PLANE_VSCROLL)

@@ -17,7 +17,7 @@ include("${VITASDK}/share/vita.cmake" REQUIRED)
 set(VITA_APP_NAME "Sonic 3 A.I.R.")
 set(VITA_TITLEID "SAIR30000")
 set(VITA_VPKNAME "sonic3air")
-set(VITA_VERSION "01.20")
+set(VITA_VERSION "01.21")
 set(VITA_MKSFOEX_FLAGS "-d ATTRIBUTE2=12")
 
 # ON reproduces the flags of the original port, to compare performance on hardware
@@ -78,7 +78,8 @@ file(GLOB_RECURSE GAME_SOURCES CONFIGURE_DEPENDS
 add_executable(${CMAKE_PROJECT_NAME} ${GAME_SOURCES}
   ${ROOT}/Oxygen/sonic3air/source/sonic3air/platform/vita/trophies.c)
 
-target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -Wl,--gc-sections)
+# The stack size is only read by vita-elf-create, so without "-u" the linker would remove it, leaving just the default of 256 KB
+target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -Wl,--gc-sections -Wl,-u,sceUserMainThreadStackSize -Wl,-u,vitaSegmentPadding)
 target_link_libraries(${CMAKE_PROJECT_NAME}
   oggvorbis zmini SceNpTrophy_stub
   SDL2 vitaGL vitashark mathneon SceShaccCgExt
@@ -90,6 +91,14 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
   -Wl,--whole-archive pthread -Wl,--no-whole-archive m c)
 
 vita_create_self(eboot.bin ${CMAKE_PROJECT_NAME} UNSAFE NOASLR)
+# Precompiled shaders for the sceGXM renderer, see update-shaders.sh
+file(GLOB GXP_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/gxp/*.gxp)
+set(GXP_ARGS)
+foreach (GXP_FILE ${GXP_FILES})
+  get_filename_component(GXP_NAME ${GXP_FILE} NAME)
+  list(APPEND GXP_ARGS FILE ${GXP_FILE} shaders/${GXP_NAME})
+endforeach()
+
 vita_create_vpk(${VITA_VPKNAME}.vpk ${VITA_TITLEID} eboot.bin
   VERSION ${VITA_VERSION}
   NAME ${VITA_APP_NAME}
@@ -98,4 +107,5 @@ vita_create_vpk(${VITA_VPKNAME}.vpk ${VITA_TITLEID} eboot.bin
   FILE ${SCE_SYS}/livearea/contents/startup.png sce_sys/livearea/contents/startup.png
   FILE ${SCE_SYS}/livearea/contents/bg0.png sce_sys/livearea/contents/bg0.png
   FILE ${SCE_SYS}/livearea/contents/template.xml sce_sys/livearea/contents/template.xml
-  FILE ${SCE_SYS}/trophy/SAIR30000_00/TROPHY.TRP sce_sys/trophy/SAIR30000_00/TROPHY.TRP)
+  FILE ${SCE_SYS}/trophy/SAIR30000_00/TROPHY.TRP sce_sys/trophy/SAIR30000_00/TROPHY.TRP
+  ${GXP_ARGS})

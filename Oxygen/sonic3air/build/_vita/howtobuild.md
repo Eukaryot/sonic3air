@@ -22,5 +22,5 @@ See [README-VITA.md](../../../../README-VITA.md) for how to install everything.
 
 ## Notes
 - Rendering uses sceGXM directly, see `oxygen/drawing/gxm` and `oxygen/rendering/gxm`. Creating the file `ux0:data/sonic3air/use_vitagl` switches to vitaGL with the software renderer.
-- Shaders are compiled on the Vita at first start, and stored in `ux0:data/sonic3air/shadercache`.
+- The VPK includes the compiled shaders from the `gxp` folder. After changing `GxmShaders.h`, the Vita compiles changed shaders itself (this needs `libshacccg.suprx`) and stores them in `ux0:data/sonic3air/shadercache`; use `update-shaders.sh` to take them over into the VPK.
 - Creating the file `ux0:data/sonic3air/debugmenu.enable` adds an entry to the main menu to start any stage directly.

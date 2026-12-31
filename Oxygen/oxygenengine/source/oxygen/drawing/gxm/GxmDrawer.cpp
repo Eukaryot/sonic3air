@@ -208,12 +208,12 @@ namespace gxmdrawer
 			mDevice.drawRect(x, y, x + (float)rect.width, y + (float)rect.height, 0.0f, uv0.x, uv0.y, uv1.x, uv1.y, w, tint, add);
 		}
 
-		void drawTextured(const Recti& rect, const GxmDevice::Texture& texture, const Color& color, const Vec2f& uv0 = Vec2f(0.0f, 0.0f), const Vec2f& uv1 = Vec2f(1.0f, 1.0f))
+		void drawTextured(const Recti& rect, const GxmDevice::Texture& texture, const Color& color, const Vec2f& uv0 = Vec2f(0.0f, 0.0f), const Vec2f& uv1 = Vec2f(1.0f, 1.0f), bool isSprite = false)
 		{
 			if (!texture.isValid())
 				return;
 			mDevice.setShader(GxmDevice::Shader::TEXTURED, mBlendMode);
-			mDevice.setTexture(0, texture, isLinear(), isRepeat());
+			mDevice.setTexture(0, texture, isLinear(), isRepeat() && !isSprite);		// Sprites never repeat
 			drawQuad(rect, uv0, uv1, 0.0f, color, NO_COLOR);
 		}
 
@@ -240,7 +240,7 @@ namespace gxmdrawer
 				const GxmDevice::Texture* texture = GxmResources::instance().getComponentSpriteTexture(*item);
 				if (nullptr != texture)
 				{
-					drawTextured(targetRect, *texture, sc.mTintColor);
+					drawTextured(targetRect, *texture, sc.mTintColor, Vec2f(0.0f, 0.0f), Vec2f(1.0f, 1.0f), true);
 				}
 			}
 			else
@@ -620,7 +620,15 @@ namespace gxmdrawer
 				params[4] = clamp(pixelFactor, 1.0f, 1000.0f);
 				params[5] = (float)config.mScanlines * 0.25f;
 				filterLinear = (config.mPixelVariant != 0);
-				shader = (config.mScanlines > 0) ? GxmDevice::Shader::UPSCALE_SCANLINES : GxmDevice::Shader::UPSCALE_SOFT;
+				if (config.mPixelVariant == 0)
+				{
+					// With this high factor, the result is the same as just using the nearest pixel, and that's a lot faster
+					shader = (config.mScanlines > 0) ? GxmDevice::Shader::UPSCALE_SHARP_SCANLINES : GxmDevice::Shader::TEXTURED;
+				}
+				else
+				{
+					shader = (config.mScanlines > 0) ? GxmDevice::Shader::UPSCALE_SCANLINES : GxmDevice::Shader::UPSCALE_SOFT;
+				}
 			}
 			else if (config.mUpscalerName == "xbrz")
 			{
@@ -789,7 +797,7 @@ void GxmDrawer::performRendering(const DrawCollection& drawCollection)
 				const GxmDevice::Texture* texture = (nullptr == item) ? nullptr : GxmResources::instance().getComponentSpriteTexture(*item);
 				if (nullptr != texture)
 				{
-					mInternal.drawTextured(sc.mRect, *texture, sc.mTintColor);
+					mInternal.drawTextured(sc.mRect, *texture, sc.mTintColor, Vec2f(0.0f, 0.0f), Vec2f(1.0f, 1.0f), true);
 				}
 				break;
 			}

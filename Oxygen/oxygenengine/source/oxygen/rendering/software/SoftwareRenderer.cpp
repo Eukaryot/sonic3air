@@ -488,7 +488,8 @@ void SoftwareRenderer::renderPlane(const PlaneGeometry& geometry)
 
 					const uint16 patternIndex = planeData[(vx / 8) + (vy / 8) * numPatternsPerLine];
 					const int vxMod8 = vx & 0x07;
-					const int pixels = std::min(8 - vxMod8, endX - x);
+					// Don't go on beyond the current column of 16 pixels, as the next one can have a different scroll offset
+					const int pixels = std::min(std::min(8 - vxMod8, 16 - ((x - verticalScrollOffsetBias) & 0x0f)), endX - x);
 
 					pixelBlockWriter.mPatternPixelOffset = vxMod8 + (vy & 0x07) * 8;
 					pixelBlockWriter.addPixels(x, patternIndex, pixels);

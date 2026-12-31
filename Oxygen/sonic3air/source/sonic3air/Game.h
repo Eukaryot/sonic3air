@@ -123,6 +123,7 @@ private:
 
 	void changePlanePatternRectAtex(uint16 px, uint16 py, uint16 width, uint16 height, uint8 planeIndex, uint8 atex);
 
+	void preloadBlueSpheresGroundSprites();
 	void setupBlueSpheresGroundSprites();
 	void writeBlueSpheresData(uint32 targetAddress, uint32 sourceAddress, uint16 px, uint16 py, uint8 rotation);
 

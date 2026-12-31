@@ -1033,6 +1033,11 @@ namespace lemon
 }
 
 
+void RendererBindings::writeVDPData32(uint32 value)
+{
+	VDP_writeData32(value);
+}
+
 void RendererBindings::registerBindings(lemon::Module& module)
 {
 	lemon::ModuleBindingsBuilder builder(module);

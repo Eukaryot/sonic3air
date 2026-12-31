@@ -252,8 +252,9 @@ namespace lemon
 		identifierToken->mResolved = mGlobalsLookup.resolveIdentifierByHash(nameHash);
 		if (nullptr != identifierToken->mResolved && identifierToken->mResolved->getType() == GlobalsLookup::Identifier::Type::DATA_TYPE)
 		{
+			const DataTypeDefinition& dataType = identifierToken->mResolved->as<const DataTypeDefinition>();	// Get this first, as replacing can destroy the identifier token
 			VarTypeToken& varTypeToken = tokens.createReplaceAt<VarTypeToken>(pos);
-			varTypeToken.mDataType = &identifierToken->mResolved->as<const DataTypeDefinition>();
+			varTypeToken.mDataType = &dataType;
 		}
 		return true;
 	}
@@ -672,7 +673,8 @@ namespace lemon
 			{
 				TokenList& content = tokens[i+1].as<ParenthesisToken>().mContent;
 				IdentifierToken& identifierToken = tokens[i].as<IdentifierToken>();
-				const std::string_view functionName = identifierToken.mName.getString();
+				const FlyweightString identifierName = identifierToken.mName;		// Copy, as the identifier token can get destroyed further down
+				const std::string_view functionName = identifierName.getString();
 				bool isBaseCall = false;
 				const Function* baseFunction = nullptr;
 				const Function* function = nullptr;
@@ -865,10 +867,10 @@ namespace lemon
 							function = bestFit->mFunction;
 							if (bestFit->mIsDeprecated)
 							{
-								if (identifierToken.mName == function->getName())
-									ADD_WARNING(CompilerWarning::Code::DEPRECATED_FUNCTION, "Function '" << identifierToken.mName << "' is deprecated and might be removed in the future", mLineNumber)
+								if (identifierName == function->getName())
+									ADD_WARNING(CompilerWarning::Code::DEPRECATED_FUNCTION, "Function '" << identifierName << "' is deprecated and might be removed in the future", mLineNumber)
 								else
-									ADD_WARNING(CompilerWarning::Code::DEPRECATED_FUNCTION_ALIAS, "Function name '" << identifierToken.mName << "' is deprecated, consider using the new name '" << function->getName() << "' instead", mLineNumber);
+									ADD_WARNING(CompilerWarning::Code::DEPRECATED_FUNCTION_ALIAS, "Function name '" << identifierName << "' is deprecated, consider using the new name '" << function->getName() << "' instead", mLineNumber);
 							}
 						}
 					}
@@ -1209,8 +1211,8 @@ namespace lemon
 					// Move parenthesis content to the output token pointer, so it will replace the parenthesis itself
 					TokenPtr<StatementToken> tempContentPtr;
 					tempContentPtr = pt.mContent[0].as<StatementToken>();	// This intermediate step is needed to avoid reference count reaching 0 in between
+					pt.mContent.clear();			// Must be done before the assignment, which can destroy the parenthesis token
 					outTokenPtr = tempContentPtr;
-					pt.mContent.clear();
 					return true;
 				}
 				break;

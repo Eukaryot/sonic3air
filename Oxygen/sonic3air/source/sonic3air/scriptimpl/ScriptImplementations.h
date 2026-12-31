@@ -11,6 +11,7 @@
 namespace lemon
 {
 	class Module;
+	class Program;
 }
 
 
@@ -18,4 +19,5 @@ class ScriptImplementations
 {
 public:
 	static void registerScriptBindings(lemon::Module& module);
+	static void registerNativeReplacements(lemon::Program& program);
 };

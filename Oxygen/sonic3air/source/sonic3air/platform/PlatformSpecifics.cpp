@@ -17,6 +17,10 @@
 	#include <vitaGL.h>
 	#include "sonic3air/platform/vita/trophies.h"
 	#include "oxygen/drawing/gxm/GxmDevice.h"
+
+	// "vita-elf-create" needs about 5 KB between code and data, and fails with "segment 1 overlaps" if the code happens to end right before a 64 KB boundary
+	//  -> If that error comes up, change the size of this unused block by 8 KB
+	extern "C" const char vitaSegmentPadding[0x2000] = { 1 };
 #endif
 
 
@@ -114,13 +118,14 @@ void PlatformSpecifics::platformStartup()
 	scePowerSetGpuClockFrequency(222);
 	scePowerSetGpuXbarClockFrequency(166);
 
-	// Check for libshacccg.suprx existence
-	if (!file_exists("ur0:/data/libshacccg.suprx") && !file_exists("ur0:/data/external/libshacccg.suprx"))
-		fatal_error("Error: libshacccg.suprx is not installed.");
-
 	// Use sceGXM directly, except if vitaGL is explicitly requested as a fallback by creating this file
+	//  -> The shader compiler is needed for vitaGL only, as the VPK already includes all compiled shaders for sceGXM
 	if (file_exists("ux0:data/sonic3air/use_vitagl") || !GxmDevice::instance().startup())
+	{
+		if (!file_exists("ur0:/data/libshacccg.suprx") && !file_exists("ur0:/data/external/libshacccg.suprx"))
+			fatal_error("Error: libshacccg.suprx is not installed.");
 		vglInitExtended(0, 960, 544, 12 * 1024 * 1024, SCE_GXM_MULTISAMPLE_NONE);
+	}
 
 	// Initing trophy system
 	SceIoStat st;
